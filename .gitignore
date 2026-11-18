@@ -1,0 +1,66 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+venv/
+env/
+ENV/
+
+# uv
+uv.lock
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb.checkpoints
+
+# Data files (synthetic data generated locally)
+data/raw/
+data/processed/*.parquet
+data/processed/*.csv
+
+# Model artifacts
+*.pkl
+*.joblib
+*.onnx
+models/
+
+# Reports and figures
+reports/figures/*.png
+reports/figures/*.html
+reports/*.pdf
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+
+# Logs
+*.log
+logs/
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Build
+dist/
+build/
+*.egg-info/
