@@ -52,6 +52,7 @@ logs/
 
 # Coverage
 .coverage
+coverage.xml
 htmlcov/
 .pytest_cache/
 
@@ -64,3 +65,4 @@ dmypy.json
 dist/
 build/
 *.egg-info/
+docs/references/

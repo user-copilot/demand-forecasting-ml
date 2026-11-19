@@ -24,6 +24,7 @@ dependencies = [
     "scipy>=1.13.0",
     "scikit-learn>=1.5.0",
     "matplotlib>=3.9.0",
+    "pyarrow>=26.0.1",
 ]
 
 [project.optional-dependencies]
@@ -47,7 +48,6 @@ include = ["demand_forecast*"]
 [tool.ruff]
 target-version = "py313"
 line-length = 100
-indent-style = "space"
 indent-width = 4
 
 [tool.ruff.lint]
@@ -104,3 +104,8 @@ warn_unused_configs = true
 disallow_untyped_defs = false
 check_untyped_defs = true
 ignore_missing_imports = true
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+]
