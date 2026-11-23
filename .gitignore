@@ -25,7 +25,7 @@ data/processed/*.csv
 *.pkl
 *.joblib
 *.onnx
-models/
+/models/
 
 # Reports and figures
 reports/figures/*.png

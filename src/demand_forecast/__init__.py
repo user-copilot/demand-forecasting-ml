@@ -4,7 +4,7 @@ Demand Forecasting for a $20M Manufacturer - Portfolio Project
 Phase 1: Project setup and configuration
 Phase 2: Synthetic data generation
 Phase 3: Exploratory Data Analysis (EDA)
-Phase 4: Model training (planned)
+Phase 4: Model training and validation
 Phase 5: Backtesting and forecasting (planned)
 """
 
@@ -35,6 +35,19 @@ from demand_forecast.data.generate import (
     generate_clean_data,
     generate_noise_with_natural_outliers,
     introduce_quality_issues,
+)
+
+# Feature engineering (Phase 4)
+from demand_forecast.data.features import (
+    FeatureSet,
+    prepare_features,
+    prepare_future_features,
+    create_lagged_features,
+    create_rolling_features,
+    create_calendar_features,
+    create_promotion_features,
+    create_working_day_features,
+    create_trend_phase_features,
 )
 
 # EDA (Phase 3)
@@ -79,6 +92,35 @@ from demand_forecast.eda import (
     working_day_regime_comparison,
 )
 
+# Models (Phase 4)
+from demand_forecast.models import (
+    NaiveForecaster,
+    SeasonalNaiveForecaster,
+    RidgeForecaster,
+    GBForecaster,
+)
+
+# Validation (Phase 4)
+from demand_forecast.validation import (
+    ModelValidationResults,
+    HorizonResults,
+    ValidationWindow,
+    calculate_metrics,
+    run_walkforward_validation,
+    evaluate_on_final_test,
+)
+
+# Forecasting (Phase 4)
+from demand_forecast.forecasting import (
+    ForecastResult,
+    run_final_forecast,
+    format_forecast_output,
+    train_on_full_history,
+    generate_monthly_forecast,
+    aggregate_quarterly,
+    aggregate_annual,
+)
+
 __version__ = "0.1.0"
 
 __all__ = [
@@ -105,6 +147,16 @@ __all__ = [
     "calculate_working_day_effect",
     "generate_noise_with_natural_outliers",
     "calculate_gross_profit_and_romi",
+    # Feature engineering
+    "FeatureSet",
+    "prepare_features",
+    "prepare_future_features",
+    "create_lagged_features",
+    "create_rolling_features",
+    "create_calendar_features",
+    "create_promotion_features",
+    "create_working_day_features",
+    "create_trend_phase_features",
     # EDA
     "load_datasets",
     "dataset_shape_summary",
@@ -137,4 +189,24 @@ __all__ = [
     "data_quality_conclusions",
     "modeling_readiness_assessment",
     "eda_summary_report",
+    # Models
+    "NaiveForecaster",
+    "SeasonalNaiveForecaster",
+    "RidgeForecaster",
+    "GBForecaster",
+    # Validation
+    "ModelValidationResults",
+    "HorizonResults",
+    "ValidationWindow",
+    "calculate_metrics",
+    "run_walkforward_validation",
+    "evaluate_on_final_test",
+    # Forecasting
+    "ForecastResult",
+    "run_final_forecast",
+    "format_forecast_output",
+    "train_on_full_history",
+    "generate_monthly_forecast",
+    "aggregate_quarterly",
+    "aggregate_annual",
 ]
