@@ -104,7 +104,7 @@ A separate "dirty" dataset can be generated with controlled issues (seed = 43, d
 2. **3 missing `marketing_budget` values** (set to `NaN` at random indices)
 3. **1 revenue anomaly** (±$150,000 added to original value at random index)
 
-> The clean dataset is **always preserved unchanged**. Quality issues are only added to a copy when explicitly requested. The artificial anomaly is **distinct from natural outliers** (which are generated at seed 42 as part of the stochastic process).
+> The clean dataset is **always preserved unchanged**. Quality issues are only added to a copy when explicitly requested. The artificial anomaly is **distinct from natural outliers** (which are generated at seed 142 = 42 + 100 as part of the stochastic process).
 
 ---
 
@@ -166,7 +166,7 @@ GradientBoostingRegressor(
 | Factor | Market Demand | Marketing Effectiveness |
 |--------|---------------|------------------------|
 | Military Situation | **+0.8** | **0.0** |
-| Tax Policy | **+0.5** (config default; noted as -0.5 in earlier spec) | **0.0** |
+| Tax Policy | **+0.5** | **0.0** |
 | Economic Recovery Funding | **+0.8** | **0.0** |
 
 > **Note**: Marketing Effectiveness coefficients are **all zeros** in the approved impact matrix. The `marketing_effectiveness` output is driven solely by manual overrides in scenario configs (Optimistic: +0.03, Pessimistic: -0.03).
@@ -180,14 +180,14 @@ GradientBoostingRegressor(
 | `interaction_k` | 0.25 | Shared — **not scenario-specific** |
 | `promo_sensitivity` | 0.25 | Shared — **not scenario-specific** |
 
-> **Discrepancy from original specification**: The initial design specified scenario-specific sensitivity values (Optimistic: 0.80/0.45/0.40/0.40, Base: 0.55/0.30/0.25/0.25, Pessimistic: 0.20/0.10/0.10/0.10). The current implementation uses a **single shared `SensitivityConfig`** for all three scenarios. This is a documented deviation from the original spec; the code is not modified.
+> **Discrepancy from original specification**: The initial design specified scenario-specific sensitivity values (Optimistic: 0.80/0.45/0.40/0.40, Base: 0.55/0.30/0.25/0.25, Pessimistic: 0.20/0.10/0.10/0.10). The executable notebook pipeline creates **one shared `SensitivityConfig`** (demand_sensitivity=0.55, marketing_sensitivity=0.30, interaction_k=0.25, promo_sensitivity=0.25) and passes it to all three scenarios. The scenario-specific factory functions in `config.py` (`create_optimistic_scenario`, etc.) exist but are **not called** by the current notebook pipeline; their values are not active settings.
 
 ### Scenario Definitions
 
 | Parameter | Optimistic | Base | Pessimistic |
 |-----------|------------|------|-------------|
-| Promo budget deviation | +15% | 0% | -20% |
-| Promo intensity | 2 | 0 | 0 |
+| Promo budget deviation | +15% | 0% | -15% |
+| Promo intensity | 3 | 0 | -3 |
 | Market demand override | +0.05 | None | -0.05 |
 | Marketing effectiveness override | +0.03 | 0.0 | -0.03 |
 | Macro quarterly scores | User-defined (default: {}) | User-defined (default: {}) | User-defined (default: {}) |
@@ -207,7 +207,7 @@ The `04_forecasting_scenarios.ipynb` notebook produces six business-ready output
 | **5** | **Factor Contribution Tables** | `dict[str, pd.DataFrame]` | Per-scenario monthly decomposition: demand, marketing, interaction, promo budget, promo intensity, macro market demand, macro marketing effectiveness |
 | **6** | **Dynamic Business Interpretation** | Markdown | Auto-generated text: key drivers, cap bindings, scenario deltas, Q4 2026 vs 2027 independence note |
 
-All tables use `display(df)` for rich Jupyter rendering. Verification cell asserts Base/GB equivalence `< 1e-10` and scenario ordering `Optimistic > Base > Pessimistic`.
+All tables use `display(df)` for rich Jupyter rendering. Verification cell asserts Base/GB equivalence `< 1e-10`.
 
 ---
 
@@ -216,7 +216,7 @@ All tables use `display(df)` for rich Jupyter rendering. Verification cell asser
 ### Test Suite
 
 - **327 tests total**, all passing (exit code 0)
-- **Phase 5 (scenarios)**: 272 tests, 94–100% coverage, 0 mypy errors, 0 ruff errors
+- **Phase 5 (scenarios)**: 272 tests; coverage by module: config.py 57%, adjustments.py 86%, factors.py 95%, forecast.py 100%; 0 mypy/ruff errors in scenario modules (legacy modules have known issues)
 - **Legacy modules (Phases 1–4)**: 55 tests, known mypy/ruff issues (not blocking)
 
 | Test File | Tests | Module Covered |
@@ -254,7 +254,7 @@ All tables use `display(df)` for rich Jupyter rendering. Verification cell asser
 |---------|-------|
 | Python version | 3.13.7 (pinned in `.python-version`) |
 | Package manager | uv (locked in `uv.lock`) |
-| Data generation seed | **42** (all stochastic components: trend noise, seasonality, marketing, natural outliers) |
+| Data generation seed | **42** (trend noise, seasonality, marketing); **142** (natural outliers: `cfg.random_seed + 100`) |
 | Quality issues seed | **43** (artificial defects: duplicates, missing values, anomaly — separate from generation) |
 | Model random_state | 42 (GBRegressor, Ridge CV, train/test splits) |
 | Dependencies | Exact versions locked in `uv.lock` |
@@ -296,7 +296,7 @@ demand_forecasting_ml/
 │       ├── forecasting/
 │       │   ├── __init__.py
 │       │   └── predict.py            # 245 lines: final forecast (conformal declared, not implemented)
-│       └── scenarios/                # Phase 5 — ГОТОВИЙ ДО ВИРОБНИЦТВА
+│       └── scenarios/                # Phase 5 — портфоліо-демо (production-oriented практики, не розгорнута система)
 │           ├── __init__.py
 │           ├── config.py             # 486 lines: ScenarioConfig, MacroConfig, etc.
 │           ├── factors.py            # 169 lines: macro factor calculations
@@ -425,7 +425,7 @@ uv run pytest tests/test_data_generation.py -v
 - A **portfolio demonstration** of production-oriented ML engineering practices
 - A **synthetic end-to-end pipeline** with known ground truth for validation
 - A **scenario analysis tool** for business decision support (what-if exploration)
-- **Well-tested, typed, and linted** (Phase 5 code: 0 mypy/ruff errors, 94–100% coverage)
+- **Tested, type-checked, and linted** (Phase 5 scenario modules: 0 mypy/ruff errors; coverage: config.py 57%, adjustments.py 86%, factors.py 95%, forecast.py 100%)
 
 ### What This Project is NOT
 
@@ -637,7 +637,7 @@ GradientBoostingRegressor(
 | Фактор | Market Demand | Marketing Effectiveness |
 |--------|---------------|------------------------|
 | Military Situation | **+0.8** | **0.0** |
-| Tax Policy | **+0.5** (за дефолтом конфігу; у ранішій специфікації -0.5) | **0.0** |
+| Tax Policy | **+0.5** | **0.0** |
 | Economic Recovery Funding | **+0.8** | **0.0** |
 
 > **Примітка**: Коефіцієнти Marketing Effectiveness — **всі нулі** у затвердженій impact matrix. Вихід `marketing_effectiveness` формується виключно ручними оверрайдами в конфігах сценаріїв (Optimistic: +0.03, Pessimistic: -0.03).
@@ -651,14 +651,14 @@ GradientBoostingRegressor(
 | `interaction_k` | 0.25 | Shared — **НЕ scene-specific** |
 | `promo_sensitivity` | 0.25 | Shared — **НЕ scene-specific** |
 
-> **Розбіжність з оригінальною специфікацією**: Початковий дизайн передбачав scene-specific sensitivity (Optimistic: 0.80/0.45/0.40/0.40, Base: 0.55/0.30/0.25/0.25, Pessimistic: 0.20/0.10/0.10/0.10). Поточна реалізація використовує **один спільний `SensitivityConfig`** для всіх трьох сценаріїв. Це задокументоване відхилення від оригінальної специфікації; код не змінюється.
+> **Розбіжність з оригінальною специфікацією**: Початковий дизайн передбачав scene-specific sensitivity (Optimistic: 0.80/0.45/0.40/0.40, Base: 0.55/0.30/0.25/0.25, Pessimistic: 0.20/0.10/0.10/0.10). Виконуваний ноутбук створює **один спільний `SensitivityConfig`** (demand_sensitivity=0.55, marketing_sensitivity=0.30, interaction_k=0.25, promo_sensitivity=0.25) і передає його у всі три сценарії. Фабричні функції у `config.py` (`create_optimistic_scenario` тощо) існують, але **не викликаються** поточним конвеєром ноутбука; їх значення не є активними налаштуваннями.
 
 ### Визначення сценаріїв
 
 | Параметр | Optimistic | Base | Pessimistic |
 |----------|------------|------|-------------|
-| Promo budget deviation | +15% | 0% | -20% |
-| Promo intensity | 2 | 0 | 0 |
+| Promo budget deviation | +15% | 0% | -15% |
+| Promo intensity | 3 | 0 | -3 |
 | Market demand override | +0.05 | None | -0.05 |
 | Marketing effectiveness override | +0.03 | 0.0 | -0.03 |
 | Macro quarterly scores | Користувач (дефолт: {}) | Користувач (дефолт: {}) | Користувач (дефолт: {}) |
@@ -678,7 +678,7 @@ GradientBoostingRegressor(
 | **5** | **Factor Contribution Tables** | `dict[str, pd.DataFrame]` | Розбивка по сценарах/місяцях: demand, marketing, interaction, promo budget, promo intensity, macro market demand, macro marketing effectiveness |
 | **6** | **Dynamic Business Interpretation** | Markdown | Автогенерований текст: ключові драйвери, спрацювання капів, дельти сценаріїв, нотатка про незалежність Q4 2026 vs 2027 |
 
-Усі таблиці використовують `display(df)` для багатого Jupyter-рендерингу. Верифікаційна клітинка перевіряє Base/GB equivalence `< 1e-10` та порядок сценаріїв `Optimistic > Base > Pessimistic`.
+Усі таблиці використовують `display(df)` для багатого Jupyter-рендерингу. Верифікаційна клітинка перевіряє Base/GB equivalence `< 1e-10`.
 
 ---
 
@@ -687,7 +687,7 @@ GradientBoostingRegressor(
 ### Тестовий набір
 
 - **327 тестів усього**, всі проходять (exit code 0)
-- **Phase 5 (scenarios)**: 272 тести, 94–100% покриття, 0 mypy помилок, 0 ruff помилок
+- **Phase 5 (scenarios)**: 272 тести; покриття по модулях: config.py 57%, adjustments.py 86%, factors.py 95%, forecast.py 100%; 0 mypy/ruff помилок у модулях сценаріїв (legacy модулі мають відомі проблеми)
 - **Legacy модулі (Phases 1–4)**: 55 тестів, відомі mypy/ruff проблеми (не блокуючі)
 
 | Файл тестів | Тестів | Покриваний модуль |
@@ -725,7 +725,7 @@ GradientBoostingRegressor(
 |---------|----------|
 | Python версія | 3.13.7 (pinned у `.python-version`) |
 | Менеджер пакетів | uv (locked у `uv.lock`) |
-| Seed генерації даних | **42** (всі стохастичні компоненти: тренд-шум, сезонність, маркетинг, природні викиди) |
+| Seed генерації даних | **42** (тренд-шум, сезонність, маркетинг); **142** (природні викиди: `cfg.random_seed + 100`) |
 | Seed дефектів якості | **43** (штучні дефекти: дублікати, пропуски, аномалія — окремо від генерації) |
 | Model random_state | 42 (GBRegressor, Ridge CV, train/test splits) |
 | Залежності | Точні версії зафіксовані у `uv.lock` |
@@ -767,7 +767,7 @@ demand_forecasting_ml/
 │       ├── forecasting/
 │       │   ├── __init__.py
 │       │   └── predict.py            # 245 рядків: final forecast (conformal declared, not implemented)
-│       └── scenarios/                # Phase 5 — ГОТОВИЙ ДО ВИРОБНИЦТВА
+│       └── scenarios/                # Phase 5 — портфоліо-демо (production-oriented практики, не розгорнута система)
 │           ├── __init__.py
 │           ├── config.py             # 486 рядків: ScenarioConfig, MacroConfig, etc.
 │           ├── factors.py            # 169 рядків: розрахунки макро-факторів
@@ -896,7 +896,7 @@ uv run pytest tests/test_data_generation.py -v
 - **Портфоліо-демонстрація** практик ML engineering, орієнтованих на продакшн
 - **Синтетичний end-to-end конвеєр** з відомою ground truth для валідації
 - **Інструмент сценарного аналізу** для підтримки бізнес-рішень (what-if exploration)
-- **Добре протестований, типізований, лінтований** (Phase 5 код: 0 mypy/ruff помилок, 94–100% покриття)
+- **Протестований, типізований, лінтований** (Phase 5 модулі сценаріїв: 0 mypy/ruff помилок; покриття: config.py 57%, adjustments.py 86%, factors.py 95%, forecast.py 100%)
 
 ### Що цей проєкт НЕ є
 
