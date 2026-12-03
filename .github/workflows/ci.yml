@@ -8,7 +8,7 @@ on:
 
 jobs:
   lint-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -49,7 +49,7 @@ jobs:
           name: codecov-umbrella
 
   typecheck:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -78,7 +78,7 @@ jobs:
 
   # Optional: Build and test package
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [lint-and-test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
