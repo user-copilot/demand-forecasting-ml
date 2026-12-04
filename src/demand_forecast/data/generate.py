@@ -463,13 +463,7 @@ def generate_clean_data(cfg: DataConfig) -> tuple[pd.DataFrame, GenerationMetada
     # 11. Forecast Signal (deterministic scenario signal for ALL months)
     # This is NOT observed revenue and NOT an ML model prediction.
     # It is the sum of deterministic components: trend + seasonality + promo + marketing + wd_effect.
-    forecast_signal = (
-        trend
-        + seasonal
-        + promo_effect
-        + marketing_revenue_inc
-        + wd_effect
-    )
+    forecast_signal = trend + seasonal + promo_effect + marketing_revenue_inc + wd_effect
 
     # 12. Gross Profit & ROMI (using gross_margin_profile)
     gross_profit, romi, marketing_eff, profit_margin = calculate_gross_profit_and_romi(
@@ -618,7 +612,9 @@ def generate_and_save_data(
     print(f"Clean data saved to: {clean_path}")  # noqa: T201
     print(f"  Observations: {meta_clean.n_observations}")  # noqa: T201
     print(f"  Date range: {meta_clean.date_range[0].date()} to {meta_clean.date_range[1].date()}")  # noqa: T201
-    print(f"  Historical: {meta_clean.n_historical_months}, Forecast: {meta_clean.n_forecast_months}")  # noqa: T201
+    print(
+        f"  Historical: {meta_clean.n_historical_months}, Forecast: {meta_clean.n_forecast_months}"
+    )  # noqa: T201
     print("  Annual totals (historical):")  # noqa: T201
     for year, total in meta_clean.annual_totals.items():
         print(f"    {year}: ${total:,.0f}")  # noqa: T201

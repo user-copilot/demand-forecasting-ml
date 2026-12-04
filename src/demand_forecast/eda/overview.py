@@ -15,6 +15,7 @@ from demand_forecast.config import config
 @dataclass
 class DatasetSummary:
     """Summary of dataset structure."""
+
     n_rows: int
     n_cols: int
     date_range: tuple
@@ -81,19 +82,19 @@ def column_dtypes_summary(df: pd.DataFrame) -> pd.DataFrame:
     Returns:
         DataFrame with columns: column, dtype, non_null, null_count, null_pct
     """
-    summary = pd.DataFrame({
-        "column": df.columns,
-        "dtype": [str(df[c].dtype) for c in df.columns],
-        "non_null": df.notna().sum().values,
-        "null_count": df.isna().sum().values,
-    })
+    summary = pd.DataFrame(
+        {
+            "column": df.columns,
+            "dtype": [str(df[c].dtype) for c in df.columns],
+            "non_null": df.notna().sum().values,
+            "null_count": df.isna().sum().values,
+        }
+    )
     summary["null_pct"] = (summary["null_count"] / len(df) * 100).round(2)
     return summary
 
 
-def missing_value_audit(
-    clean_df: pd.DataFrame, dirty_df: pd.DataFrame
-) -> pd.DataFrame:
+def missing_value_audit(clean_df: pd.DataFrame, dirty_df: pd.DataFrame) -> pd.DataFrame:
     """
     Audit missing values in clean and corrupted datasets.
 
@@ -132,34 +133,38 @@ def missing_value_audit(
     dirty_total_missing = int(dirty_df.isna().sum().sum())
 
     dirty_unexpected_missing = (
-        dirty_total_missing
-        - dirty_expected_missing
-        - dirty_marketing_missing
+        dirty_total_missing - dirty_expected_missing - dirty_marketing_missing
     )
 
     if dirty_expected_missing:
-        audit_rows.append({
-            "category": "Expected (forecast total_revenue)",
-            "column": "total_revenue",
-            "count": dirty_expected_missing,
-            "note": "By design - future unknown",
-        })
+        audit_rows.append(
+            {
+                "category": "Expected (forecast total_revenue)",
+                "column": "total_revenue",
+                "count": dirty_expected_missing,
+                "note": "By design - future unknown",
+            }
+        )
 
     if dirty_marketing_missing:
-        audit_rows.append({
-            "category": "Deliberate (corrupted dataset)",
-            "column": "marketing_budget",
-            "count": dirty_marketing_missing,
-            "note": "3 documented indices: 23, 45, 89",
-        })
+        audit_rows.append(
+            {
+                "category": "Deliberate (corrupted dataset)",
+                "column": "marketing_budget",
+                "count": dirty_marketing_missing,
+                "note": "3 documented indices: 23, 45, 89",
+            }
+        )
 
     if dirty_unexpected_missing:
-        audit_rows.append({
-            "category": "Unexpected (corrupted dataset)",
-            "column": "all other missing values",
-            "count": dirty_unexpected_missing,
-            "note": "Requires investigation; not explained by documented defects",
-        })
+        audit_rows.append(
+            {
+                "category": "Unexpected (corrupted dataset)",
+                "column": "all other missing values",
+                "count": dirty_unexpected_missing,
+                "note": "Requires investigation; not explained by documented defects",
+            }
+        )
 
     return pd.DataFrame(audit_rows)
 
@@ -183,14 +188,20 @@ def duplicate_audit(dirty_df: pd.DataFrame) -> pd.DataFrame:
     dup_rows = dirty_df[dup_mask].copy()
     dup_rows["duplicate_group"] = dup_rows.duplicated(keep="first").astype(int)
 
-    summary = pd.DataFrame({
-        "metric": ["Total duplicate rows", "Unique duplicate groups", "Original indices (0-based)"],
-        "value": [
-            int(n_dups),
-            int(n_dups // 2),
-            "12, 67 (each duplicated once)",
-        ],
-    })
+    summary = pd.DataFrame(
+        {
+            "metric": [
+                "Total duplicate rows",
+                "Unique duplicate groups",
+                "Original indices (0-based)",
+            ],
+            "value": [
+                int(n_dups),
+                int(n_dups // 2),
+                "12, 67 (each duplicated once)",
+            ],
+        }
+    )
 
     return summary
 
@@ -208,15 +219,17 @@ def historical_forecast_split_summary(df: pd.DataFrame) -> pd.DataFrame:
     hist = df[df["is_historical"] == 1]
     fcst = df[df["is_forecast"] == 1]
 
-    return pd.DataFrame({
-        "period": ["Historical", "Forecast"],
-        "n_months": [len(hist), len(fcst)],
-        "date_range": [
-            f"{hist['date'].min().date()} to {hist['date'].max().date()}",
-            f"{fcst['date'].min().date()} to {fcst['date'].max().date()}",
-        ],
-        "total_revenue_known": [True, False],
-        "noise_generated": [True, False],
-        "natural_outliers_possible": [True, False],
-        "target_available": [True, False],
-    })
+    return pd.DataFrame(
+        {
+            "period": ["Historical", "Forecast"],
+            "n_months": [len(hist), len(fcst)],
+            "date_range": [
+                f"{hist['date'].min().date()} to {hist['date'].max().date()}",
+                f"{fcst['date'].min().date()} to {fcst['date'].max().date()}",
+            ],
+            "total_revenue_known": [True, False],
+            "noise_generated": [True, False],
+            "natural_outliers_possible": [True, False],
+            "target_available": [True, False],
+        }
+    )

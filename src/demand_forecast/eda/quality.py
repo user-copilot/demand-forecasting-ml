@@ -28,37 +28,57 @@ def natural_outlier_summary(df: pd.DataFrame) -> pd.DataFrame:
     if len(outlier_rows) == 0:
         return pd.DataFrame({"message": ["No natural outliers found"]})
 
-    summary = pd.DataFrame({
-        "metric": [
-            "total_natural_outliers",
-            "outlier_rate_pct",
-            "expected_rate_pct",
-            "positive_outliers",
-            "negative_outliers",
-            "mean_magnitude",
-            "max_magnitude",
-            "min_magnitude",
-        ],
-        "value": [
-            len(outlier_rows),
-            len(outlier_rows) / len(hist) * 100,
-            2.0,
-            (outlier_rows["natural_outlier_effect"] > 0).sum(),
-            (outlier_rows["natural_outlier_effect"] < 0).sum(),
-            outlier_rows["natural_outlier_effect"].abs().mean(),
-            outlier_rows["natural_outlier_effect"].abs().max(),
-            outlier_rows["natural_outlier_effect"].abs().min(),
-        ],
-    })
+    summary = pd.DataFrame(
+        {
+            "metric": [
+                "total_natural_outliers",
+                "outlier_rate_pct",
+                "expected_rate_pct",
+                "positive_outliers",
+                "negative_outliers",
+                "mean_magnitude",
+                "max_magnitude",
+                "min_magnitude",
+            ],
+            "value": [
+                len(outlier_rows),
+                len(outlier_rows) / len(hist) * 100,
+                2.0,
+                (outlier_rows["natural_outlier_effect"] > 0).sum(),
+                (outlier_rows["natural_outlier_effect"] < 0).sum(),
+                outlier_rows["natural_outlier_effect"].abs().mean(),
+                outlier_rows["natural_outlier_effect"].abs().max(),
+                outlier_rows["natural_outlier_effect"].abs().min(),
+            ],
+        }
+    )
     summary["value"] = summary["value"].round(2)
 
     # Detail table
-    detail = outlier_rows[["date", "year", "month", "trend_component", "noise_sigma",
-                           "natural_outlier_effect", "noise_component"]].copy()
-    detail["magnitude_vs_3sigma"] = (detail["natural_outlier_effect"].abs() /
-                                      (3 * detail["noise_sigma"])).round(6)
-    detail.columns = ["date", "year", "month", "trend", "noise_sigma",
-                      "outlier_effect", "noise_component", "magnitude_vs_3sigma"]
+    detail = outlier_rows[
+        [
+            "date",
+            "year",
+            "month",
+            "trend_component",
+            "noise_sigma",
+            "natural_outlier_effect",
+            "noise_component",
+        ]
+    ].copy()
+    detail["magnitude_vs_3sigma"] = (
+        detail["natural_outlier_effect"].abs() / (3 * detail["noise_sigma"])
+    ).round(6)
+    detail.columns = [
+        "date",
+        "year",
+        "month",
+        "trend",
+        "noise_sigma",
+        "outlier_effect",
+        "noise_component",
+        "magnitude_vs_3sigma",
+    ]
 
     return {"summary": summary, "detail": detail}
 
@@ -156,13 +176,17 @@ def anomaly_impact_analysis(df_clean: pd.DataFrame, df_dirty: pd.DataFrame) -> p
             clean_val = getattr(hist_clean, metric)()
             dirty_val = getattr(hist_dirty, metric)()
 
-        rows.append({
-            "metric": metric,
-            "clean": clean_val,
-            "dirty": dirty_val,
-            "absolute_diff": dirty_val - clean_val,
-            "relative_diff_pct": ((dirty_val - clean_val) / clean_val * 100) if clean_val != 0 else np.nan,
-        })
+        rows.append(
+            {
+                "metric": metric,
+                "clean": clean_val,
+                "dirty": dirty_val,
+                "absolute_diff": dirty_val - clean_val,
+                "relative_diff_pct": ((dirty_val - clean_val) / clean_val * 100)
+                if clean_val != 0
+                else np.nan,
+            }
+        )
 
     result = pd.DataFrame(rows)
     numeric_cols = ["clean", "dirty", "absolute_diff", "relative_diff_pct"]
@@ -182,44 +206,30 @@ def natural_vs_artificial_separation(df_clean: pd.DataFrame, df_dirty: pd.DataFr
     Returns:
         Dictionary with separation verification
     """
-    clean_hist = (
-        df_clean[df_clean["is_historical"] == 1]
-        .set_index("date")
-        .sort_index()
-    )
+    clean_hist = df_clean[df_clean["is_historical"] == 1].set_index("date").sort_index()
 
     dirty_nodup = df_dirty.drop_duplicates()
-    dirty_hist = (
-        dirty_nodup[dirty_nodup["is_historical"] == 1]
-        .set_index("date")
-        .sort_index()
-    )
+    dirty_hist = dirty_nodup[dirty_nodup["is_historical"] == 1].set_index("date").sort_index()
 
     clean_natural = clean_hist[clean_hist["natural_outlier_flag"] == 1]
     dirty_natural = dirty_hist[dirty_hist["natural_outlier_flag"] == 1]
 
     # Verify that the artificial anomaly did not alter the generated noise.
     same_dates = clean_hist.index.equals(dirty_hist.index)
-    noise_unchanged = (
-        same_dates
-        and clean_hist["noise_component"].equals(dirty_hist["noise_component"])
+    noise_unchanged = same_dates and clean_hist["noise_component"].equals(
+        dirty_hist["noise_component"]
     )
-    natural_effect_unchanged = (
-        same_dates
-        and clean_hist["natural_outlier_effect"].equals(
-            dirty_hist["natural_outlier_effect"]
-        )
+    natural_effect_unchanged = same_dates and clean_hist["natural_outlier_effect"].equals(
+        dirty_hist["natural_outlier_effect"]
     )
 
     return {
         "clean_natural_outlier_count": len(clean_natural),
         "dirty_natural_outlier_count": len(dirty_natural),
         "counts_match": len(clean_natural) == len(dirty_natural),
-        "anomaly_only_affects_total_revenue": (
-            noise_unchanged and natural_effect_unchanged
-        ),
+        "anomaly_only_affects_total_revenue": (noise_unchanged and natural_effect_unchanged),
         "note": "Artificial anomaly at index 34 adds to total_revenue only; "
-                "noise_component and natural_outlier_effect unchanged. "
-                "Natural outliers are identified by natural_outlier_flag and "
-                "preserved in the corrupted dataset.",
+        "noise_component and natural_outlier_effect unchanged. "
+        "Natural outliers are identified by natural_outlier_flag and "
+        "preserved in the corrupted dataset.",
     }

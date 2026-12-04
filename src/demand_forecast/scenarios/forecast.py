@@ -19,6 +19,7 @@ from demand_forecast.scenarios.config import ScenarioConfig
 @dataclass(frozen=True)
 class MonthlyAdjustmentDetail:
     """Month-by-month adjustment decomposition for one scenario."""
+
     month: str  # "YYYY-MM"
     quarter: int
     gb_prediction: float
@@ -37,6 +38,7 @@ class MonthlyAdjustmentDetail:
 @dataclass(frozen=True)
 class ScenarioForecastResult:
     """Complete forecast result for one scenario."""
+
     scenario_name: str
     monthly_forecast: pd.DataFrame  # columns: date, forecast
     quarterly_forecast: pd.DataFrame
@@ -47,6 +49,7 @@ class ScenarioForecastResult:
 @dataclass(frozen=True)
 class ScenarioForecastCollection:
     """All forecasts: original GB reference + 3 scenarios."""
+
     gb_reference: ScenarioForecastResult
     optimistic: ScenarioForecastResult
     base: ScenarioForecastResult
@@ -144,7 +147,7 @@ def _run_recursive_forecast(
         # Prepare features using history tail + current future row
         # This correctly uses previous predictions in history for lag/rolling features
         hist_tail = history.tail(max_lag)
-        future_row = future_df.iloc[i:i + 1]
+        future_row = future_df.iloc[i : i + 1]
         combined = pd.concat([hist_tail, future_row], ignore_index=True)
 
         # Run full feature engineering
@@ -166,14 +169,16 @@ def _run_recursive_forecast(
             adjusted_revenue = gb_prediction
             adj_detail = {}
 
-        adjustment_details.append({
-            "month": month_str,
-            "quarter": quarter,
-            "year": year,
-            "gb_prediction": gb_prediction,
-            "adjusted_revenue": adjusted_revenue,
-            **adj_detail,
-        })
+        adjustment_details.append(
+            {
+                "month": month_str,
+                "quarter": quarter,
+                "year": year,
+                "gb_prediction": gb_prediction,
+                "adjusted_revenue": adjusted_revenue,
+                **adj_detail,
+            }
+        )
 
         # Update history with adjusted prediction for next step's features
         new_row = future_row.copy()
@@ -300,10 +305,12 @@ def run_scenario_forecast(
 
     # Build forecast DataFrames
     forecast_dates = scenario_future_df["date"].iloc[:horizon].values
-    monthly_df = pd.DataFrame({
-        "date": forecast_dates,
-        "forecast": predictions,
-    })
+    monthly_df = pd.DataFrame(
+        {
+            "date": forecast_dates,
+            "forecast": predictions,
+        }
+    )
 
     quarterly_df = _aggregate_quarterly(monthly_df)
     annual_df = _aggregate_annual(monthly_df)
@@ -342,10 +349,12 @@ def _run_gb_reference_forecast(
     )
 
     forecast_dates = original_future_df["date"].iloc[:horizon].values
-    monthly_df = pd.DataFrame({
-        "date": forecast_dates,
-        "forecast": predictions,
-    })
+    monthly_df = pd.DataFrame(
+        {
+            "date": forecast_dates,
+            "forecast": predictions,
+        }
+    )
 
     quarterly_df = _aggregate_quarterly(monthly_df)
     annual_df = _aggregate_annual(monthly_df)

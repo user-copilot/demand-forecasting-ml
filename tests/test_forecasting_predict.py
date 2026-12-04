@@ -46,10 +46,7 @@ def test_promo_lead_feature_uses_next_calendar_month_without_future_context():
 
     result = create_promotion_features(months)
 
-    expected = [
-        int(((month % 12) + 1) in config.data.promo_months)
-        for month in months["month"]
-    ]
+    expected = [int(((month % 12) + 1) in config.data.promo_months) for month in months["month"]]
     assert result["promo_lead_1"].tolist() == expected
     assert result["promo_lead_1"].dtype == int
 
@@ -64,15 +61,11 @@ def test_recursive_forecast_feeds_predictions_into_lag_features(forecast_data):
     historical, future, feature_names = forecast_data
     model = SpyModel()
 
-    result = generate_monthly_forecast(
-        model, historical, future, feature_names, horizon=3
-    )
+    result = generate_monthly_forecast(model, historical, future, feature_names, horizon=3)
 
     lag_1 = "total_revenue_lag_1"
     assert result["forecast"].tolist() == [1001.0, 1002.0, 1003.0]
-    assert model.calls[0][lag_1] == pytest.approx(
-        historical["total_revenue"].iloc[-1]
-    )
+    assert model.calls[0][lag_1] == pytest.approx(historical["total_revenue"].iloc[-1])
     assert model.calls[1][lag_1] == pytest.approx(1001.0)
     assert model.calls[2][lag_1] == pytest.approx(1002.0)
 
@@ -100,9 +93,7 @@ def test_recursive_forecast_rejects_horizon_beyond_future_rows(forecast_data):
     model = SpyModel()
 
     with pytest.raises(ValueError, match="exceeds available future rows"):
-        generate_monthly_forecast(
-            model, historical, future, feature_names, horizon=len(future) + 1
-        )
+        generate_monthly_forecast(model, historical, future, feature_names, horizon=len(future) + 1)
 
 
 def test_recursive_forecast_rejects_non_positive_horizon(forecast_data):
@@ -110,9 +101,7 @@ def test_recursive_forecast_rejects_non_positive_horizon(forecast_data):
     model = SpyModel()
 
     with pytest.raises(ValueError, match="at least 1"):
-        generate_monthly_forecast(
-            model, historical, future, feature_names, horizon=0
-        )
+        generate_monthly_forecast(model, historical, future, feature_names, horizon=0)
 
 
 def test_run_final_forecast_uses_recursive_path_and_aggregates(forecast_data):
@@ -154,18 +143,14 @@ def test_model_recursive_methods_use_future_drivers_and_prior_predictions(
 
     monkeypatch.setattr(model, "predict", spy_predict)
 
-    predictions = model.predict_recursive(
-        3, historical, future_df=future_with_actuals
-    )
+    predictions = model.predict_recursive(3, historical, future_df=future_with_actuals)
 
     assert predictions.tolist() == [1001.0, 1002.0, 1003.0]
     assert calls[1]["total_revenue_lag_1"] == pytest.approx(1001.0)
     assert calls[2]["total_revenue_lag_1"] == pytest.approx(1002.0)
 
     for column in ("working_days_ua", "is_wartime", "holiday_count"):
-        assert [call[column] for call in calls] == future_with_actuals[
-            column
-        ].iloc[:3].tolist()
+        assert [call[column] for call in calls] == future_with_actuals[column].iloc[:3].tolist()
 
 
 @pytest.mark.parametrize("model_class", [GBForecaster, RidgeForecaster])

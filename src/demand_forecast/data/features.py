@@ -170,7 +170,9 @@ def create_trend_phase_features(df: pd.DataFrame) -> pd.DataFrame:
     df = pd.concat([df, phase_dummies], axis=1)
 
     # Months elapsed in current phase
-    df["months_in_phase"] = df.groupby((df["trend_phase"] != df["trend_phase"].shift()).cumsum()).cumcount() + 1
+    df["months_in_phase"] = (
+        df.groupby((df["trend_phase"] != df["trend_phase"].shift()).cumsum()).cumcount() + 1
+    )
 
     # Phase progress (0-1)
     phase_lengths = {
@@ -314,7 +316,7 @@ def prepare_future_features(
     features = prepare_features(combined, target_col)
 
     # Return only future portion
-    future_features = features.X.iloc[len(tail):].copy()
-    future_dates = features.dates.iloc[len(tail):].copy()
+    future_features = features.X.iloc[len(tail) :].copy()
+    future_dates = features.dates.iloc[len(tail) :].copy()
 
     return future_features, future_dates

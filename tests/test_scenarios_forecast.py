@@ -177,11 +177,20 @@ class TestMonthByMonthAdjustmentApplication:
 
         # Check each month's adjustment has correct quarter and month string
         expected_months = [
-            ("2026-11", 4), ("2026-12", 4),
-            ("2027-01", 1), ("2027-02", 1), ("2027-03", 1),
-            ("2027-04", 2), ("2027-05", 2), ("2027-06", 2),
-            ("2027-07", 3), ("2027-08", 3), ("2027-09", 3),
-            ("2027-10", 4), ("2027-11", 4), ("2027-12", 4),
+            ("2026-11", 4),
+            ("2026-12", 4),
+            ("2027-01", 1),
+            ("2027-02", 1),
+            ("2027-03", 1),
+            ("2027-04", 2),
+            ("2027-05", 2),
+            ("2027-06", 2),
+            ("2027-07", 3),
+            ("2027-08", 3),
+            ("2027-09", 3),
+            ("2027-10", 4),
+            ("2027-11", 4),
+            ("2027-12", 4),
         ]
 
         for i, (exp_month, exp_quarter) in enumerate(expected_months):
@@ -248,9 +257,9 @@ class TestMonthByMonthAdjustmentApplication:
 
             # Sum should equal total effect
             dm_sum = (
-                adj.demand_marketing_components["demand_contribution"] +
-                adj.demand_marketing_components["marketing_contribution"] +
-                adj.demand_marketing_components["interaction_contribution"]
+                adj.demand_marketing_components["demand_contribution"]
+                + adj.demand_marketing_components["marketing_contribution"]
+                + adj.demand_marketing_components["interaction_contribution"]
             )
             assert np.isclose(dm_sum, adj.demand_marketing_effect, rtol=1e-10)
 
@@ -259,8 +268,8 @@ class TestMonthByMonthAdjustmentApplication:
             assert "intensity_contribution" in adj.promo_components
 
             promo_sum = (
-                adj.promo_components["budget_contribution"] +
-                adj.promo_components["intensity_contribution"]
+                adj.promo_components["budget_contribution"]
+                + adj.promo_components["intensity_contribution"]
             )
             assert np.isclose(promo_sum, adj.promo_effect, rtol=1e-10)
 
@@ -399,7 +408,9 @@ class TestForecastHorizonAndDates:
 
         # All months consecutive - check using month difference
         for i in range(1, len(dates)):
-            diff_months = (dates[i].astype("datetime64[M]") - dates[i - 1].astype("datetime64[M]")).astype(int)
+            diff_months = (
+                dates[i].astype("datetime64[M]") - dates[i - 1].astype("datetime64[M]")
+            ).astype(int)
             assert diff_months == 1
 
     def test_correct_quarterly_aggregation(self, trained_model_and_data):
@@ -448,8 +459,16 @@ class TestQ4YearQuarterIndependence:
         # Q4 2027: military_situation = -5 (high negative impact)
         macro = MacroConfig(
             quarterly_scores={
-                (2026, 4): {"military_situation": 5, "tax_policy": 0, "economic_recovery_funding": 0},
-                (2027, 4): {"military_situation": -5, "tax_policy": 0, "economic_recovery_funding": 0},
+                (2026, 4): {
+                    "military_situation": 5,
+                    "tax_policy": 0,
+                    "economic_recovery_funding": 0,
+                },
+                (2027, 4): {
+                    "military_situation": -5,
+                    "tax_policy": 0,
+                    "economic_recovery_funding": 0,
+                },
             }
         )
         scenario = ScenarioConfig(
@@ -468,8 +487,12 @@ class TestQ4YearQuarterIndependence:
         )
 
         # Filter by quarter field and year prefix
-        q4_2026_adjs = [a for a in result.monthly_adjustments if a.quarter == 4 and a.month.startswith("2026")]
-        q4_2027_adjs = [a for a in result.monthly_adjustments if a.quarter == 4 and a.month.startswith("2027")]
+        q4_2026_adjs = [
+            a for a in result.monthly_adjustments if a.quarter == 4 and a.month.startswith("2026")
+        ]
+        q4_2027_adjs = [
+            a for a in result.monthly_adjustments if a.quarter == 4 and a.month.startswith("2027")
+        ]
 
         assert len(q4_2026_adjs) > 0, "Should have Q4 2026 adjustments"
         assert len(q4_2027_adjs) > 0, "Should have Q4 2027 adjustments"
@@ -477,11 +500,13 @@ class TestQ4YearQuarterIndependence:
         # Q4 2026 should have positive market demand (score 5 * 0.8 = 4.0 pp = 0.04)
         # Q4 2027 should have negative market demand (score -5 * 0.8 = -4.0 pp = -0.04)
         for adj in q4_2026_adjs:
-            assert adj.macro_impact["effective_market_demand"] > 0, \
+            assert adj.macro_impact["effective_market_demand"] > 0, (
                 f"Q4 2026 should have positive market demand, got {adj.macro_impact['effective_market_demand']}"
+            )
         for adj in q4_2027_adjs:
-            assert adj.macro_impact["effective_market_demand"] < 0, \
+            assert adj.macro_impact["effective_market_demand"] < 0, (
                 f"Q4 2027 should have negative market demand, got {adj.macro_impact['effective_market_demand']}"
+            )
 
         # Verify the macro impact year field is correct
         for adj in q4_2026_adjs:
@@ -801,5 +826,5 @@ class TestFeatureParity:
         # because their recursive histories differ
         assert not np.allclose(
             opt_result.monthly_forecast["forecast"].values,
-            result.monthly_forecast["forecast"].values
+            result.monthly_forecast["forecast"].values,
         )

@@ -4,8 +4,6 @@ Ridge Regression model with StandardScaler pipeline.
 Implements Ridge regression for time series forecasting using scikit-learn Pipeline.
 """
 
-from typing import Optional
-
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import RidgeCV
@@ -26,7 +24,7 @@ class RidgeForecaster:
 
     def __init__(
         self,
-        alphas: Optional[list[float]] = None,
+        alphas: list[float] | None = None,
         cv: int = 5,
         random_state: int = 42,
     ):
@@ -44,9 +42,9 @@ class RidgeForecaster:
         self.alphas = alphas
         self.cv = cv
         self.random_state = random_state
-        self.pipeline: Optional[Pipeline] = None
+        self.pipeline: Pipeline | None = None
         self.is_fitted = False
-        self.feature_names: Optional[list[str]] = None
+        self.feature_names: list[str] | None = None
 
     def _create_pipeline(self) -> Pipeline:
         """Create the Ridge pipeline with StandardScaler."""
@@ -154,9 +152,7 @@ class RidgeForecaster:
             future_row["is_historical"] = 0
             future_row["is_forecast"] = 1
 
-            future_features, _ = prepare_future_features(
-                current_history, future_row, target_col
-            )
+            future_features, _ = prepare_future_features(current_history, future_row, target_col)
             next_pred = float(self.predict(future_features)[0])
             predictions.append(next_pred)
 
@@ -164,8 +160,6 @@ class RidgeForecaster:
             history_row[target_col] = next_pred
             history_row["is_historical"] = 1
             history_row["is_forecast"] = 0
-            current_history = pd.concat(
-                [current_history, history_row], ignore_index=True
-            )
+            current_history = pd.concat([current_history, history_row], ignore_index=True)
 
         return np.array(predictions)

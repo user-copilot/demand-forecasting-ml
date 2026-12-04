@@ -38,9 +38,7 @@ def _validate_baseline_budget(baseline_budget: float) -> None:
     """
     # Reject bool explicitly (bool is subclass of int in Python)
     if isinstance(baseline_budget, bool):
-        raise ValueError(
-            "Baseline budget must be a numeric value, not boolean"
-        )
+        raise ValueError("Baseline budget must be a numeric value, not boolean")
     # Reject non-numeric types
     if not isinstance(baseline_budget, (int, float)):
         raise ValueError(
@@ -48,14 +46,10 @@ def _validate_baseline_budget(baseline_budget: float) -> None:
         )
     # Reject NaN and infinity
     if not math.isfinite(baseline_budget):
-        raise ValueError(
-            f"Baseline budget must be a finite number, got {baseline_budget}"
-        )
+        raise ValueError(f"Baseline budget must be a finite number, got {baseline_budget}")
     # Reject zero and negative
     if baseline_budget <= 0:
-        raise ValueError(
-            f"Baseline budget must be strictly positive, got {baseline_budget}"
-        )
+        raise ValueError(f"Baseline budget must be strictly positive, got {baseline_budget}")
 
 
 @dataclass(frozen=True)
@@ -71,6 +65,7 @@ class DemandMarketingResult:
         SM = Marketing Sensitivity
         K = Interaction coefficient
     """
+
     demand: float
     marketing_effectiveness: float
     demand_sensitivity: float
@@ -103,6 +98,7 @@ class PromoResult:
 
     Baseline budget is validated to be finite and > 0 before calculation.
     """
+
     budget_deviation: float
     intensity: int
     conversion_coeff: float
@@ -131,6 +127,7 @@ class TotalAdjustmentResult:
         TotalAdjustment = DemandMarketingEffect + PromoEffect
         FinalAdjustment = clip(TotalAdjustment, -0.20, +0.20)
     """
+
     # Demand & Marketing breakdown
     demand_marketing: DemandMarketingResult
 
@@ -304,7 +301,9 @@ def calculate_total_adjustment(
     demand_marketing = calculate_demand_marketing_effect(scenario_config, macro_impact)
 
     # 3. Calculate promotional effect
-    promo = calculate_promo_effect(scenario_config.promo, scenario_config.sensitivity, baseline_budget)
+    promo = calculate_promo_effect(
+        scenario_config.promo, scenario_config.sensitivity, baseline_budget
+    )
 
     # 4. Combine and apply cap
     total_adjustment = demand_marketing.total_effect + promo.promo_effect

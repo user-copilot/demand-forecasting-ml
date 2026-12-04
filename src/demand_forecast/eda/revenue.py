@@ -22,24 +22,34 @@ def revenue_descriptive_stats(df: pd.DataFrame) -> pd.DataFrame:
     """
     hist = df[df["is_historical"] == 1]["total_revenue"]
 
-    stats = pd.DataFrame({
-        "metric": [
-            "count", "mean", "std", "min", "25%", "50%", "75%", "max",
-            "skewness", "kurtosis",
-        ],
-        "value": [
-            hist.count(),
-            hist.mean(),
-            hist.std(),
-            hist.min(),
-            hist.quantile(0.25),
-            hist.median(),
-            hist.quantile(0.75),
-            hist.max(),
-            hist.skew(),
-            hist.kurtosis(),
-        ],
-    })
+    stats = pd.DataFrame(
+        {
+            "metric": [
+                "count",
+                "mean",
+                "std",
+                "min",
+                "25%",
+                "50%",
+                "75%",
+                "max",
+                "skewness",
+                "kurtosis",
+            ],
+            "value": [
+                hist.count(),
+                hist.mean(),
+                hist.std(),
+                hist.min(),
+                hist.quantile(0.25),
+                hist.median(),
+                hist.quantile(0.75),
+                hist.max(),
+                hist.skew(),
+                hist.kurtosis(),
+            ],
+        }
+    )
     stats["value"] = stats["value"].round(2)
     return stats
 
@@ -78,14 +88,16 @@ def component_decomposition(df: pd.DataFrame) -> pd.DataFrame:
 
     rows = []
     for comp in components:
-        rows.append({
-            "component": comp,
-            "mean": hist[comp].mean(),
-            "std": hist[comp].std(),
-            "min": hist[comp].min(),
-            "max": hist[comp].max(),
-            "pct_of_revenue_mean": (hist[comp].mean() / hist["total_revenue"].mean() * 100),
-        })
+        rows.append(
+            {
+                "component": comp,
+                "mean": hist[comp].mean(),
+                "std": hist[comp].std(),
+                "min": hist[comp].min(),
+                "max": hist[comp].max(),
+                "pct_of_revenue_mean": (hist[comp].mean() / hist["total_revenue"].mean() * 100),
+            }
+        )
 
     comp_df = pd.DataFrame(rows)
     numeric_cols = ["mean", "std", "min", "max", "pct_of_revenue_mean"]
@@ -121,23 +133,31 @@ def trend_phase_summary(df: pd.DataFrame, cfg: DataConfig | None = None) -> pd.D
         if len(phase_data) == 0:
             continue
 
-        rows.append({
-            "phase": phase,
-            "n_months": len(phase_data),
-            "date_range": f"{phase_data['date'].min().date()} to {phase_data['date'].max().date()}",
-            "trend_mean": phase_data["trend_component"].mean(),
-            "trend_slope": _phase_slope(cfg, phase) if cfg else None,
-            "revenue_mean": phase_data["total_revenue"].mean(),
-            "revenue_std": phase_data["total_revenue"].std(),
-            "seasonal_mean": phase_data["seasonal_component"].mean(),
-            "marketing_mean": phase_data["marketing_component"].mean(),
-            "noise_mean": phase_data["noise_component"].mean(),
-            "natural_outlier_count": int(phase_data["natural_outlier_flag"].sum()),
-        })
+        rows.append(
+            {
+                "phase": phase,
+                "n_months": len(phase_data),
+                "date_range": f"{phase_data['date'].min().date()} to {phase_data['date'].max().date()}",
+                "trend_mean": phase_data["trend_component"].mean(),
+                "trend_slope": _phase_slope(cfg, phase) if cfg else None,
+                "revenue_mean": phase_data["total_revenue"].mean(),
+                "revenue_std": phase_data["total_revenue"].std(),
+                "seasonal_mean": phase_data["seasonal_component"].mean(),
+                "marketing_mean": phase_data["marketing_component"].mean(),
+                "noise_mean": phase_data["noise_component"].mean(),
+                "natural_outlier_count": int(phase_data["natural_outlier_flag"].sum()),
+            }
+        )
 
     result = pd.DataFrame(rows)
-    numeric_cols = ["trend_mean", "revenue_mean", "revenue_std", "seasonal_mean",
-                    "marketing_mean", "noise_mean"]
+    numeric_cols = [
+        "trend_mean",
+        "revenue_mean",
+        "revenue_std",
+        "seasonal_mean",
+        "marketing_mean",
+        "noise_mean",
+    ]
     result[numeric_cols] = result[numeric_cols].round(2)
     return result
 
@@ -162,11 +182,15 @@ def revenue_by_year(df: pd.DataFrame) -> pd.DataFrame:
     """
     hist = df[df["is_historical"] == 1].copy()
 
-    annual = hist.groupby("year").agg(
-        total_revenue=("total_revenue", "sum"),
-        avg_monthly_revenue=("total_revenue", "mean"),
-        n_months=("total_revenue", "count"),
-    ).reset_index()
+    annual = (
+        hist.groupby("year")
+        .agg(
+            total_revenue=("total_revenue", "sum"),
+            avg_monthly_revenue=("total_revenue", "mean"),
+            n_months=("total_revenue", "count"),
+        )
+        .reset_index()
+    )
 
     annual["yoy_growth_pct"] = annual["total_revenue"].pct_change() * 100
     annual["total_revenue"] = annual["total_revenue"].round(0)

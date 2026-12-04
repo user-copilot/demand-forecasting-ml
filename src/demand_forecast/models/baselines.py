@@ -4,12 +4,8 @@ Baseline forecasting models.
 Implements Naive and Seasonal Naive baselines for time series forecasting.
 """
 
-from typing import Optional
-
 import numpy as np
 import pandas as pd
-
-from demand_forecast.config import config
 
 
 class NaiveForecaster:
@@ -18,7 +14,7 @@ class NaiveForecaster:
     """
 
     def __init__(self):
-        self.last_value: Optional[float] = None
+        self.last_value: float | None = None
         self.is_fitted = False
 
     def fit(self, X: pd.DataFrame, y: pd.Series) -> "NaiveForecaster":
@@ -55,14 +51,14 @@ class SeasonalNaiveForecaster:
 
     def __init__(self, seasonality: int = 12):
         self.seasonality = seasonality
-        self.seasonal_values: Optional[np.ndarray] = None
+        self.seasonal_values: np.ndarray | None = None
         self.is_fitted = False
 
     def fit(self, X: pd.DataFrame, y: pd.Series) -> "SeasonalNaiveForecaster":
         """Store the last seasonal cycle values."""
         if len(y) < self.seasonality:
             raise ValueError(f"Need at least {self.seasonality} observations for seasonal naive")
-        self.seasonal_values = y.iloc[-self.seasonality:].values.astype(float)
+        self.seasonal_values = y.iloc[-self.seasonality :].values.astype(float)
         self.is_fitted = True
         return self
 
@@ -102,8 +98,8 @@ class LinearTrendForecaster:
     """
 
     def __init__(self):
-        self.slope: Optional[float] = None
-        self.intercept: Optional[float] = None
+        self.slope: float | None = None
+        self.intercept: float | None = None
         self.is_fitted = False
 
     def fit(self, y: pd.Series) -> "LinearTrendForecaster":
@@ -118,7 +114,7 @@ class LinearTrendForecaster:
         self.is_fitted = True
         return self
 
-    def predict(self, horizon: int, start_t: Optional[int] = None) -> np.ndarray:
+    def predict(self, horizon: int, start_t: int | None = None) -> np.ndarray:
         """Predict linear trend forward."""
         if not self.is_fitted:
             raise ValueError("Model must be fitted before prediction")

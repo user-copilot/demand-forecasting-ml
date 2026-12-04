@@ -21,10 +21,12 @@ def monthly_seasonal_profile(cfg: DataConfig) -> pd.DataFrame:
     Returns:
         DataFrame with month, seasonal_adjustment, and cumulative sum
     """
-    profile = pd.DataFrame({
-        "month": list(range(1, 13)),
-        "seasonal_adjustment": [cfg.seasonal_adjustments[m] for m in range(1, 13)],
-    })
+    profile = pd.DataFrame(
+        {
+            "month": list(range(1, 13)),
+            "seasonal_adjustment": [cfg.seasonal_adjustments[m] for m in range(1, 13)],
+        }
+    )
     profile["cumulative_sum"] = profile["seasonal_adjustment"].cumsum()
     profile["month_name"] = pd.to_datetime(profile["month"], format="%m").dt.month_name()
     return profile
@@ -50,14 +52,16 @@ def seasonal_component_validation(df: pd.DataFrame, cfg: DataConfig) -> pd.DataF
         actual_vals = month_data["seasonal_component"].unique()
         all_match = len(actual_vals) == 1 and abs(actual_vals[0] - expected) < 1e-9
 
-        rows.append({
-            "month": month,
-            "month_name": pd.Timestamp(2020, month, 1).strftime("%B"),
-            "expected": expected,
-            "actual_unique_values": len(actual_vals),
-            "matches_config": all_match,
-            "n_observations": len(month_data),
-        })
+        rows.append(
+            {
+                "month": month,
+                "month_name": pd.Timestamp(2020, month, 1).strftime("%B"),
+                "expected": expected,
+                "actual_unique_values": len(actual_vals),
+                "matches_config": all_match,
+                "n_observations": len(month_data),
+            }
+        )
 
     result = pd.DataFrame(rows)
     result["expected"] = result["expected"].astype(int)
@@ -102,16 +106,18 @@ def monthly_averages_with_counts(df: pd.DataFrame) -> pd.DataFrame:
         else:
             ci_lower = ci_upper = np.nan
 
-        rows.append({
-            "month": month,
-            "month_name": pd.Timestamp(2020, month, 1).strftime("%B"),
-            "n_observations": n,
-            "mean_revenue": mean,
-            "std_revenue": std,
-            "ci_95_lower": ci_lower,
-            "ci_95_upper": ci_upper,
-            "note": "n=7 (2019-2025)" if month in [11, 12] else "n=8 (2019-2026)",
-        })
+        rows.append(
+            {
+                "month": month,
+                "month_name": pd.Timestamp(2020, month, 1).strftime("%B"),
+                "n_observations": n,
+                "mean_revenue": mean,
+                "std_revenue": std,
+                "ci_95_lower": ci_lower,
+                "ci_95_upper": ci_upper,
+                "note": "n=7 (2019-2025)" if month in [11, 12] else "n=8 (2019-2026)",
+            }
+        )
 
     result = pd.DataFrame(rows)
     numeric_cols = ["mean_revenue", "std_revenue", "ci_95_lower", "ci_95_upper"]
@@ -141,9 +147,7 @@ def seasonal_deviation_analysis(df: pd.DataFrame) -> pd.DataFrame:
 
     # Baseline = trend + marketing + working_day (non-seasonal deterministic)
     hist["baseline"] = (
-        hist["trend_component"]
-        + hist["marketing_component"]
-        + hist["working_day_component"]
+        hist["trend_component"] + hist["marketing_component"] + hist["working_day_component"]
     )
     hist["deviation"] = hist["total_revenue"] - hist["baseline"]
     # Deviation = seasonal + promo + noise
@@ -151,15 +155,17 @@ def seasonal_deviation_analysis(df: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for month in range(1, 13):
         month_data = hist[hist["month"] == month]["deviation"]
-        rows.append({
-            "month": month,
-            "month_name": pd.Timestamp(2020, month, 1).strftime("%B"),
-            "mean_deviation": month_data.mean(),
-            "std_deviation": month_data.std(),
-            "min_deviation": month_data.min(),
-            "max_deviation": month_data.max(),
-            "n": len(month_data),
-        })
+        rows.append(
+            {
+                "month": month,
+                "month_name": pd.Timestamp(2020, month, 1).strftime("%B"),
+                "mean_deviation": month_data.mean(),
+                "std_deviation": month_data.std(),
+                "min_deviation": month_data.min(),
+                "max_deviation": month_data.max(),
+                "n": len(month_data),
+            }
+        )
 
     result = pd.DataFrame(rows)
     numeric_cols = ["mean_deviation", "std_deviation", "min_deviation", "max_deviation"]

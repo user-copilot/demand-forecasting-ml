@@ -20,6 +20,19 @@ from demand_forecast.config import (
     config,
 )
 
+# Feature engineering (Phase 4)
+from demand_forecast.data.features import (
+    FeatureSet,
+    create_calendar_features,
+    create_lagged_features,
+    create_promotion_features,
+    create_rolling_features,
+    create_trend_phase_features,
+    create_working_day_features,
+    prepare_features,
+    prepare_future_features,
+)
+
 # Data generation (Phase 2)
 from demand_forecast.data.generate import (
     GenerationMetadata,
@@ -35,19 +48,6 @@ from demand_forecast.data.generate import (
     generate_clean_data,
     generate_noise_with_natural_outliers,
     introduce_quality_issues,
-)
-
-# Feature engineering (Phase 4)
-from demand_forecast.data.features import (
-    FeatureSet,
-    prepare_features,
-    prepare_future_features,
-    create_lagged_features,
-    create_rolling_features,
-    create_calendar_features,
-    create_promotion_features,
-    create_working_day_features,
-    create_trend_phase_features,
 )
 
 # EDA (Phase 3)
@@ -92,33 +92,33 @@ from demand_forecast.eda import (
     working_day_regime_comparison,
 )
 
+# Forecasting (Phase 4)
+from demand_forecast.forecasting import (
+    ForecastResult,
+    aggregate_annual,
+    aggregate_quarterly,
+    format_forecast_output,
+    generate_monthly_forecast,
+    run_final_forecast,
+    train_on_full_history,
+)
+
 # Models (Phase 4)
 from demand_forecast.models import (
-    NaiveForecaster,
-    SeasonalNaiveForecaster,
-    RidgeForecaster,
     GBForecaster,
+    NaiveForecaster,
+    RidgeForecaster,
+    SeasonalNaiveForecaster,
 )
 
 # Validation (Phase 4)
 from demand_forecast.validation import (
-    ModelValidationResults,
     HorizonResults,
+    ModelValidationResults,
     ValidationWindow,
     calculate_metrics,
-    run_walkforward_validation,
     evaluate_on_final_test,
-)
-
-# Forecasting (Phase 4)
-from demand_forecast.forecasting import (
-    ForecastResult,
-    run_final_forecast,
-    format_forecast_output,
-    train_on_full_history,
-    generate_monthly_forecast,
-    aggregate_quarterly,
-    aggregate_annual,
+    run_walkforward_validation,
 )
 
 __version__ = "0.1.0"

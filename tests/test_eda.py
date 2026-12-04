@@ -66,6 +66,7 @@ def clean_data():
 def dirty_data(clean_data):
     """Generate corrupted dataset for testing."""
     from demand_forecast.data.generate import introduce_quality_issues
+
     df, _ = introduce_quality_issues(clean_data, config.data)
     return df
 
@@ -143,7 +144,18 @@ class TestRevenue:
     def test_revenue_descriptive_stats(self, clean_data):
         """Revenue stats has expected metrics."""
         stats = revenue_descriptive_stats(clean_data)
-        expected_metrics = ["count", "mean", "std", "min", "25%", "50%", "75%", "max", "skewness", "kurtosis"]
+        expected_metrics = [
+            "count",
+            "mean",
+            "std",
+            "min",
+            "25%",
+            "50%",
+            "75%",
+            "max",
+            "skewness",
+            "kurtosis",
+        ]
         assert list(stats["metric"]) == expected_metrics
         assert stats.loc[stats["metric"] == "count", "value"].values[0] == 94
 
@@ -326,8 +338,12 @@ class TestCorrelation:
         assert len(corr) > 0
         # Should not include target-derived variables
         excluded = [
-            "gross_profit", "romi", "profit_margin",
-            "noise_component", "natural_outlier_effect", "marketing_component",
+            "gross_profit",
+            "romi",
+            "profit_margin",
+            "noise_component",
+            "natural_outlier_effect",
+            "marketing_component",
         ]
         for ex in excluded:
             assert ex not in corr["feature"].values
@@ -358,7 +374,13 @@ class TestConclusions:
             assert c["available_at_forecast"] is True
             assert c["target_derived"] is False
             # Should not include marketing_budget (requires plan) or target-derived
-            assert c["feature"] not in ["marketing_budget", "roas", "gross_profit", "romi", "profit_margin"]
+            assert c["feature"] not in [
+                "marketing_budget",
+                "roas",
+                "gross_profit",
+                "romi",
+                "profit_margin",
+            ]
 
     def test_data_quality_conclusions(self, clean_data, dirty_data):
         """Data quality conclusions summarize all issues."""
@@ -438,13 +460,25 @@ class TestIntegration:
     def test_notebook_runs(self):
         """Verify notebook can be executed (smoke test via nbconvert)."""
         import subprocess
-        result = subprocess.run([
-            "uv", "run", "jupyter", "nbconvert",
-            "--to", "notebook",
-            "--execute",
-            "--output", "/tmp/test_notebook.ipynb",
-            "notebooks/01_eda.ipynb"
-        ], capture_output=True, text=True, timeout=300, cwd="/Users/user/Documents/IT_projects/demand_forecasting_ml")
+
+        result = subprocess.run(
+            [
+                "uv",
+                "run",
+                "jupyter",
+                "nbconvert",
+                "--to",
+                "notebook",
+                "--execute",
+                "--output",
+                "/tmp/test_notebook.ipynb",
+                "notebooks/01_eda.ipynb",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            cwd="/Users/user/Documents/IT_projects/demand_forecasting_ml",
+        )
         # Notebook execution may have missing display in headless, but should not error on imports/logic
         assert result.returncode == 0, f"Notebook execution failed: {result.stderr}"
 
@@ -462,7 +496,10 @@ class TestMethodologicalConstraints:
         # But regime comparison should use three groups
         wd_comp = working_day_regime_comparison(clean_data)
         assert "transition" in wd_comp["methodology_note"].lower()
-        assert "Feb 2022" in wd_comp["methodology_note"] or "feb 2022" in wd_comp["methodology_note"].lower()
+        assert (
+            "Feb 2022" in wd_comp["methodology_note"]
+            or "feb 2022" in wd_comp["methodology_note"].lower()
+        )
 
     def test_nov_dec_seven_observations(self, clean_data):
         """November and December have 7 observations each."""

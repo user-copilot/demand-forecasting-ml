@@ -52,17 +52,15 @@ INTENSITY_CONVERSION_COEFF_RANGE: tuple[float, float] = (0.001, 0.10)
 # VALIDATION HELPERS
 # ============================================================
 
+
 def _validate_macro_score(value: int, factor_name: str) -> None:
     """Validate a single macro factor score."""
     # Reject bool explicitly (bool is subclass of int in Python)
     if isinstance(value, bool):
-        raise ValueError(
-            f"{factor_name} score must be a numeric value, not boolean"
-        )
+        raise ValueError(f"{factor_name} score must be a numeric value, not boolean")
     if value not in VALID_MACRO_SCORES:
         raise ValueError(
-            f"Invalid {factor_name} score: {value}. "
-            f"Allowed values: {VALID_MACRO_SCORES}"
+            f"Invalid {factor_name} score: {value}. Allowed values: {VALID_MACRO_SCORES}"
         )
 
 
@@ -70,13 +68,10 @@ def _validate_promo_intensity(value: int) -> None:
     """Validate promotional intensity value."""
     # Reject bool explicitly (bool is subclass of int in Python)
     if isinstance(value, bool):
-        raise ValueError(
-            "Promotional intensity must be a numeric value, not boolean"
-        )
+        raise ValueError("Promotional intensity must be a numeric value, not boolean")
     if value not in VALID_PROMO_INTENSITY:
         raise ValueError(
-            f"Invalid promotional intensity: {value}. "
-            f"Allowed values: {VALID_PROMO_INTENSITY}"
+            f"Invalid promotional intensity: {value}. Allowed values: {VALID_PROMO_INTENSITY}"
         )
 
 
@@ -84,18 +79,12 @@ def _validate_range(value: float, min_val: float, max_val: float, param_name: st
     """Validate a float value is within range."""
     # Reject bool explicitly (bool is subclass of int in Python)
     if isinstance(value, bool):
-        raise ValueError(
-            f"{param_name} must be a numeric value, not boolean"
-        )
+        raise ValueError(f"{param_name} must be a numeric value, not boolean")
     # Reject NaN and infinity
     if not math.isfinite(value):
-        raise ValueError(
-            f"{param_name} must be a finite number, got {value}"
-        )
+        raise ValueError(f"{param_name} must be a finite number, got {value}")
     if not (min_val <= value <= max_val):
-        raise ValueError(
-            f"{param_name} must be in [{min_val}, {max_val}], got {value}"
-        )
+        raise ValueError(f"{param_name} must be in [{min_val}, {max_val}], got {value}")
 
 
 def _validate_impact_matrix(matrix: dict[str, dict[str, float]]) -> None:
@@ -132,9 +121,7 @@ def _validate_quarterly_scores(scores: dict) -> None:
     """Validate quarterly macro scores structure with (year, quarter) tuple keys."""
     for key, factor_scores in scores.items():
         if not (isinstance(key, tuple) and len(key) == 2):
-            raise ValueError(
-                f"Quarterly key must be (year, quarter) tuple, got {key!r}"
-            )
+            raise ValueError(f"Quarterly key must be (year, quarter) tuple, got {key!r}")
         year, quarter = key
         if isinstance(year, bool) or not isinstance(year, int) or year <= 0:
             raise ValueError(f"Year must be positive int, got {year!r}")
@@ -158,7 +145,9 @@ def _validate_monthly_overrides(overrides: dict[str, dict[str, int]]) -> None:
         try:
             month_num = int(month_str[5:7])
         except (ValueError, IndexError):
-            raise ValueError(f"Monthly override key must be YYYY-MM format, got '{month_str}'") from None
+            raise ValueError(
+                f"Monthly override key must be YYYY-MM format, got '{month_str}'"
+            ) from None
         if not (1 <= month_num <= 12):
             raise ValueError(f"Invalid month in monthly override: {month_num} (must be 1-12)")
         if not isinstance(factor_scores, dict):
@@ -172,6 +161,7 @@ def _validate_monthly_overrides(overrides: dict[str, dict[str, int]]) -> None:
 # ============================================================
 # DATACLASSES
 # ============================================================
+
 
 @dataclass(frozen=True)
 class MacroConfig:
@@ -207,7 +197,9 @@ class MacroConfig:
         _validate_monthly_overrides(self.monthly_overrides)
         _validate_impact_matrix(self.impact_matrix)
 
-    def get_factor_score(self, factor: str, year: int, quarter: int, month: str | None = None) -> int:
+    def get_factor_score(
+        self, factor: str, year: int, quarter: int, month: str | None = None
+    ) -> int:
         """
         Get effective score for a factor.
 
@@ -230,7 +222,9 @@ class MacroConfig:
                 return self.quarterly_scores[(year, quarter)][factor]
         return 0
 
-    def calculate_market_demand_impact(self, year: int, quarter: int, month: str | None = None) -> float:
+    def calculate_market_demand_impact(
+        self, year: int, quarter: int, month: str | None = None
+    ) -> float:
         """
         Calculate market demand impact in percentage points.
 
@@ -242,7 +236,9 @@ class MacroConfig:
             total += score * self.impact_matrix[factor]["market_demand"]
         return total
 
-    def calculate_marketing_effectiveness_impact(self, year: int, quarter: int, month: str | None = None) -> float:
+    def calculate_marketing_effectiveness_impact(
+        self, year: int, quarter: int, month: str | None = None
+    ) -> float:
         """
         Calculate marketing effectiveness impact in percentage points.
 
@@ -347,9 +343,7 @@ class ScenarioConfig:
         # Range validation is deferred to calculate_macro_impact where clipping is applied
         if self.market_demand_override is not None:
             if isinstance(self.market_demand_override, bool):
-                raise ValueError(
-                    "market_demand_override must be a numeric value, not boolean"
-                )
+                raise ValueError("market_demand_override must be a numeric value, not boolean")
             if not isinstance(self.market_demand_override, (int, float)):
                 raise ValueError(
                     f"market_demand_override must be a numeric value, got {type(self.market_demand_override).__name__}"
@@ -386,7 +380,9 @@ class ScenarioConfig:
         pp_impact = self.macro.calculate_market_demand_impact(year, quarter, month)
         return max(-0.10, min(0.10, pp_impact / 100.0))
 
-    def get_marketing_effectiveness(self, year: int, quarter: int, month: str | None = None) -> float:
+    def get_marketing_effectiveness(
+        self, year: int, quarter: int, month: str | None = None
+    ) -> float:
         """
         Get effective marketing effectiveness adjustment.
 
@@ -405,14 +401,15 @@ class ScenarioConfig:
 # INITIAL SCENARIO TEMPLATES
 # ============================================================
 
+
 def create_optimistic_scenario() -> ScenarioConfig:
     """Create Optimistic scenario with approved initial values."""
     return ScenarioConfig(
         name="optimistic",
         macro=MacroConfig(),  # All factors at zero (no predefined optimistic macro scores)
         promo=PromoConfig(
-            budget_deviation=0.15,   # +15%
-            intensity=3,             # +3 -> +6% intensity change
+            budget_deviation=0.15,  # +15%
+            intensity=3,  # +3 -> +6% intensity change
             conversion_coeff=0.02,
         ),
         sensitivity=SensitivityConfig(
@@ -432,8 +429,8 @@ def create_base_scenario() -> ScenarioConfig:
         name="base",
         macro=MacroConfig(),  # All factors at zero
         promo=PromoConfig(
-            budget_deviation=0.0,    # 0%
-            intensity=0,             # 0 -> 0% intensity change
+            budget_deviation=0.0,  # 0%
+            intensity=0,  # 0 -> 0% intensity change
             conversion_coeff=0.02,
         ),
         sensitivity=SensitivityConfig(
@@ -454,7 +451,7 @@ def create_pessimistic_scenario() -> ScenarioConfig:
         macro=MacroConfig(),  # All factors at zero (no predefined pessimistic macro scores)
         promo=PromoConfig(
             budget_deviation=-0.15,  # -15%
-            intensity=-3,            # -3 -> -6% intensity change
+            intensity=-3,  # -3 -> -6% intensity change
             conversion_coeff=0.02,
         ),
         sensitivity=SensitivityConfig(
@@ -479,7 +476,5 @@ DEFAULT_SCENARIOS: dict[str, ScenarioConfig] = {
 def get_scenario(name: str) -> ScenarioConfig:
     """Get a default scenario by name."""
     if name not in DEFAULT_SCENARIOS:
-        raise ValueError(
-            f"Unknown scenario: {name}. Available: {list(DEFAULT_SCENARIOS.keys())}"
-        )
+        raise ValueError(f"Unknown scenario: {name}. Available: {list(DEFAULT_SCENARIOS.keys())}")
     return DEFAULT_SCENARIOS[name]

@@ -29,20 +29,27 @@ def marketing_budget_trajectory(df: pd.DataFrame) -> pd.DataFrame:
         if len(phase_data) == 0:
             continue
 
-        rows.append({
-            "phase": phase,
-            "n_months": len(phase_data),
-            "budget_mean": phase_data["marketing_budget"].mean(),
-            "budget_std": phase_data["marketing_budget"].std(),
-            "budget_min": phase_data["marketing_budget"].min(),
-            "budget_max": phase_data["marketing_budget"].max(),
-            "roas": phase_data["roas"].iloc[0],
-            "marketing_component_mean": phase_data["marketing_component"].mean(),
-        })
+        rows.append(
+            {
+                "phase": phase,
+                "n_months": len(phase_data),
+                "budget_mean": phase_data["marketing_budget"].mean(),
+                "budget_std": phase_data["marketing_budget"].std(),
+                "budget_min": phase_data["marketing_budget"].min(),
+                "budget_max": phase_data["marketing_budget"].max(),
+                "roas": phase_data["roas"].iloc[0],
+                "marketing_component_mean": phase_data["marketing_component"].mean(),
+            }
+        )
 
     result = pd.DataFrame(rows)
-    numeric_cols = ["budget_mean", "budget_std", "budget_min", "budget_max",
-                    "marketing_component_mean"]
+    numeric_cols = [
+        "budget_mean",
+        "budget_std",
+        "budget_min",
+        "budget_max",
+        "marketing_component_mean",
+    ]
     result[numeric_cols] = result[numeric_cols].round(2)
     return result
 
@@ -61,30 +68,36 @@ def promotion_effect_summary(df: pd.DataFrame) -> pd.DataFrame:
     promo_rows = df[df["promotion"] == 1]
     non_promo_rows = df[df["promotion"] == 0]
 
-    summary = pd.DataFrame({
-        "metric": [
-            "promo_months_count",
-            "non_promo_months_count",
-            "avg_promo_lift_pct_of_trend",
-            "avg_promo_component",
-            "avg_non_promo_component",
-        ],
-        "value": [
-            len(promo_rows),
-            len(non_promo_rows),
-            (promo_rows["promo_component"] / promo_rows["trend_component"]).mean() * 100,
-            promo_rows["promo_component"].mean(),
-            non_promo_rows["promo_component"].mean(),  # Should be 0
-        ],
-    })
+    summary = pd.DataFrame(
+        {
+            "metric": [
+                "promo_months_count",
+                "non_promo_months_count",
+                "avg_promo_lift_pct_of_trend",
+                "avg_promo_component",
+                "avg_non_promo_component",
+            ],
+            "value": [
+                len(promo_rows),
+                len(non_promo_rows),
+                (promo_rows["promo_component"] / promo_rows["trend_component"]).mean() * 100,
+                promo_rows["promo_component"].mean(),
+                non_promo_rows["promo_component"].mean(),  # Should be 0
+            ],
+        }
+    )
     summary["value"] = summary["value"].round(4)
 
     # By month
-    monthly = promo_rows.groupby("month").agg(
-        n_occurrences=("promo_component", "count"),
-        avg_promo_component=("promo_component", "mean"),
-        avg_trend=("trend_component", "mean"),
-    ).reset_index()
+    monthly = (
+        promo_rows.groupby("month")
+        .agg(
+            n_occurrences=("promo_component", "count"),
+            avg_promo_component=("promo_component", "mean"),
+            avg_trend=("trend_component", "mean"),
+        )
+        .reset_index()
+    )
     monthly["lift_pct"] = (monthly["avg_promo_component"] / monthly["avg_trend"] * 100).round(2)
 
     return {"overall": summary, "by_month": monthly}
@@ -111,30 +124,28 @@ def working_day_regime_comparison(df: pd.DataFrame) -> dict:
     hist = df[df["is_historical"] == 1].copy()
 
     # Define three groups
-    prewar = hist[
-        (hist["year"] < 2022) | ((hist["year"] == 2022) & (hist["month"] == 1))
-    ]
+    prewar = hist[(hist["year"] < 2022) | ((hist["year"] == 2022) & (hist["month"] == 1))]
     transition = hist[(hist["year"] == 2022) & (hist["month"] == 2)]
-    wartime = hist[
-        (hist["year"] > 2022) | ((hist["year"] == 2022) & (hist["month"] >= 3))
-    ]
+    wartime = hist[(hist["year"] > 2022) | ((hist["year"] == 2022) & (hist["month"] >= 3))]
 
     def regime_stats(group, name):
         if len(group) == 0:
             return None
-        return pd.DataFrame({
-            "regime": [name],
-            "n_months": [len(group)],
-            "avg_working_days": [group["working_days_ua"].mean()],
-            "std_working_days": [group["working_days_ua"].std()],
-            "min_working_days": [group["working_days_ua"].min()],
-            "max_working_days": [group["working_days_ua"].max()],
-            "avg_holiday_count": [group["holiday_count"].mean()],
-            "avg_wd_effect": [group["working_day_component"].mean()],
-            "avg_wd_effect_pct_of_trend": [
-                (group["working_day_component"] / group["trend_component"]).mean() * 100
-            ],
-        })
+        return pd.DataFrame(
+            {
+                "regime": [name],
+                "n_months": [len(group)],
+                "avg_working_days": [group["working_days_ua"].mean()],
+                "std_working_days": [group["working_days_ua"].std()],
+                "min_working_days": [group["working_days_ua"].min()],
+                "max_working_days": [group["working_days_ua"].max()],
+                "avg_holiday_count": [group["holiday_count"].mean()],
+                "avg_wd_effect": [group["working_day_component"].mean()],
+                "avg_wd_effect_pct_of_trend": [
+                    (group["working_day_component"] / group["trend_component"]).mean() * 100
+                ],
+            }
+        )
 
     prewar_stats = regime_stats(prewar, "pre-war (Jan 2019–Jan 2022)")
     transition_stats = regime_stats(transition, "transition (Feb 2022)")
@@ -171,31 +182,44 @@ def gross_margin_profile_analysis(df: pd.DataFrame, cfg: DataConfig) -> pd.DataF
         DataFrame with gross margin analysis
     """
     # Config profile
-    config_profile = pd.DataFrame({
-        "month": list(range(1, 13)),
-        "config_gross_margin": [cfg.gross_margin_profile[m] for m in range(1, 13)],
-    })
+    config_profile = pd.DataFrame(
+        {
+            "month": list(range(1, 13)),
+            "config_gross_margin": [cfg.gross_margin_profile[m] for m in range(1, 13)],
+        }
+    )
 
     # Data profile (should match config exactly)
     data_profile = df.groupby("month")["gross_margin"].first().reset_index()
     data_profile.columns = ["month", "data_gross_margin"]
 
     merged = config_profile.merge(data_profile, on="month")
-    merged["matches"] = (abs(merged["config_gross_margin"] - merged["data_gross_margin"]) < 1e-9)
+    merged["matches"] = abs(merged["config_gross_margin"] - merged["data_gross_margin"]) < 1e-9
     merged["month_name"] = pd.to_datetime(merged["month"], format="%m").dt.month_name()
 
     # Profit metrics by month
     hist = df[df["is_historical"] == 1]
-    profit_by_month = hist.groupby("month").agg(
-        avg_gross_profit=("gross_profit", "mean"),
-        avg_romi=("romi", "mean"),
-        avg_profit_margin=("profit_margin", "mean"),
-    ).reset_index()
-    profit_by_month["month_name"] = pd.to_datetime(profit_by_month["month"], format="%m").dt.month_name()
+    profit_by_month = (
+        hist.groupby("month")
+        .agg(
+            avg_gross_profit=("gross_profit", "mean"),
+            avg_romi=("romi", "mean"),
+            avg_profit_margin=("profit_margin", "mean"),
+        )
+        .reset_index()
+    )
+    profit_by_month["month_name"] = pd.to_datetime(
+        profit_by_month["month"], format="%m"
+    ).dt.month_name()
 
     merged = merged.merge(profit_by_month, on=["month", "month_name"])
-    numeric_cols = ["config_gross_margin", "data_gross_margin",
-                    "avg_gross_profit", "avg_romi", "avg_profit_margin"]
+    numeric_cols = [
+        "config_gross_margin",
+        "data_gross_margin",
+        "avg_gross_profit",
+        "avg_romi",
+        "avg_profit_margin",
+    ]
     merged[numeric_cols] = merged[numeric_cols].round(4)
 
     return merged
@@ -219,14 +243,34 @@ def driver_availability_classification(cfg: DataConfig) -> pd.DataFrame:
     """
     # All columns in the master dataset
     all_columns = [
-        "date", "month", "year", "is_historical", "is_forecast",
-        "total_revenue", "marketing_budget", "roas", "marketing_efficiency",
-        "promotion", "working_days_ua", "is_wartime", "holiday_count",
-        "gross_profit", "gross_margin", "romi", "profit_margin",
-        "trend_component", "seasonal_component", "promo_component",
-        "marketing_component", "working_day_component", "noise_component",
-        "noise_sigma", "natural_outlier_flag", "natural_outlier_effect",
-        "forecast_signal", "trend_phase",
+        "date",
+        "month",
+        "year",
+        "is_historical",
+        "is_forecast",
+        "total_revenue",
+        "marketing_budget",
+        "roas",
+        "marketing_efficiency",
+        "promotion",
+        "working_days_ua",
+        "is_wartime",
+        "holiday_count",
+        "gross_profit",
+        "gross_margin",
+        "romi",
+        "profit_margin",
+        "trend_component",
+        "seasonal_component",
+        "promo_component",
+        "marketing_component",
+        "working_day_component",
+        "noise_component",
+        "noise_sigma",
+        "natural_outlier_flag",
+        "natural_outlier_effect",
+        "forecast_signal",
+        "trend_phase",
     ]
 
     rows = []
@@ -260,17 +304,30 @@ def driver_availability_classification(cfg: DataConfig) -> pd.DataFrame:
             requires_business_plan = True
             target_derived = False
             note = "Requires approved marketing plan; ROAS is assumption"
-        elif col in ["total_revenue", "gross_profit", "romi", "profit_margin",
-                     "marketing_efficiency", "marketing_component", "noise_component", "natural_outlier_effect",
-                     "natural_outlier_flag", "noise_sigma"]:
+        elif col in [
+            "total_revenue",
+            "gross_profit",
+            "romi",
+            "profit_margin",
+            "marketing_efficiency",
+            "marketing_component",
+            "noise_component",
+            "natural_outlier_effect",
+            "natural_outlier_flag",
+            "noise_sigma",
+        ]:
             available = False
             known_in_advance = False
             calendar_computable = False
             requires_business_plan = False
             target_derived = True
             note = "Target-derived or unobserved outcome"
-        elif col in ["trend_component", "seasonal_component", "promo_component",
-                     "working_day_component"]:
+        elif col in [
+            "trend_component",
+            "seasonal_component",
+            "promo_component",
+            "working_day_component",
+        ]:
             available = True
             known_in_advance = True
             calendar_computable = False
@@ -302,15 +359,17 @@ def driver_availability_classification(cfg: DataConfig) -> pd.DataFrame:
         # Predictive candidate: available at forecast time AND not target-derived
         predictive_candidate = available and not target_derived
 
-        rows.append({
-            "variable": col,
-            "available_at_forecast_time": available,
-            "known_in_advance": known_in_advance,
-            "calendar_computable": calendar_computable,
-            "requires_approved_business_plan": requires_business_plan,
-            "target_derived": target_derived,
-            "predictive_candidate": predictive_candidate,
-            "note": note,
-        })
+        rows.append(
+            {
+                "variable": col,
+                "available_at_forecast_time": available,
+                "known_in_advance": known_in_advance,
+                "calendar_computable": calendar_computable,
+                "requires_approved_business_plan": requires_business_plan,
+                "target_derived": target_derived,
+                "predictive_candidate": predictive_candidate,
+                "note": note,
+            }
+        )
 
     return pd.DataFrame(rows)

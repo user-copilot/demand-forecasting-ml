@@ -50,14 +50,19 @@ class TestCalculateDemandMarketingEffect:
         """Demand-only effect (marketing effectiveness = 0)."""
         macro_impact = calculate_macro_impact(
             ScenarioConfig(market_demand_override=0.05, marketing_effectiveness_override=0.0),
-            2027, 1,
+            2027,
+            1,
         )
         scenario = ScenarioConfig(
-            sensitivity=type('obj', (object,), {
-                'demand_sensitivity': 0.55,
-                'marketing_sensitivity': 0.30,
-                'interaction_k': 0.25,
-            })(),
+            sensitivity=type(
+                "obj",
+                (object,),
+                {
+                    "demand_sensitivity": 0.55,
+                    "marketing_sensitivity": 0.30,
+                    "interaction_k": 0.25,
+                },
+            )(),
             market_demand_override=0.05,
             marketing_effectiveness_override=0.0,
         )
@@ -75,11 +80,15 @@ class TestCalculateDemandMarketingEffect:
     def test_marketing_only_effect(self):
         """Marketing-only effect (demand = 0)."""
         scenario = ScenarioConfig(
-            sensitivity=type('obj', (object,), {
-                'demand_sensitivity': 0.55,
-                'marketing_sensitivity': 0.30,
-                'interaction_k': 0.25,
-            })(),
+            sensitivity=type(
+                "obj",
+                (object,),
+                {
+                    "demand_sensitivity": 0.55,
+                    "marketing_sensitivity": 0.30,
+                    "interaction_k": 0.25,
+                },
+            )(),
             market_demand_override=0.0,
             marketing_effectiveness_override=0.04,
         )
@@ -97,11 +106,15 @@ class TestCalculateDemandMarketingEffect:
     def test_interaction_only_contribution(self):
         """Interaction contribution when both D and M non-zero."""
         scenario = ScenarioConfig(
-            sensitivity=type('obj', (object,), {
-                'demand_sensitivity': 0.55,
-                'marketing_sensitivity': 0.30,
-                'interaction_k': 0.25,
-            })(),
+            sensitivity=type(
+                "obj",
+                (object,),
+                {
+                    "demand_sensitivity": 0.55,
+                    "marketing_sensitivity": 0.30,
+                    "interaction_k": 0.25,
+                },
+            )(),
             market_demand_override=0.06,
             marketing_effectiveness_override=0.04,
         )
@@ -119,11 +132,15 @@ class TestCalculateDemandMarketingEffect:
     def test_zero_inputs_produce_zero_effect(self):
         """Zero D and M produce zero total effect."""
         scenario = ScenarioConfig(
-            sensitivity=type('obj', (object,), {
-                'demand_sensitivity': 0.55,
-                'marketing_sensitivity': 0.30,
-                'interaction_k': 0.25,
-            })(),
+            sensitivity=type(
+                "obj",
+                (object,),
+                {
+                    "demand_sensitivity": 0.55,
+                    "marketing_sensitivity": 0.30,
+                    "interaction_k": 0.25,
+                },
+            )(),
             market_demand_override=0.0,
             marketing_effectiveness_override=0.0,
         )
@@ -139,11 +156,15 @@ class TestCalculateDemandMarketingEffect:
         """Positive and negative D/M work correctly."""
         # Positive D, negative M
         scenario = ScenarioConfig(
-            sensitivity=type('obj', (object,), {
-                'demand_sensitivity': 0.55,
-                'marketing_sensitivity': 0.30,
-                'interaction_k': 0.25,
-            })(),
+            sensitivity=type(
+                "obj",
+                (object,),
+                {
+                    "demand_sensitivity": 0.55,
+                    "marketing_sensitivity": 0.30,
+                    "interaction_k": 0.25,
+                },
+            )(),
             market_demand_override=0.05,
             marketing_effectiveness_override=-0.03,
         )
@@ -199,11 +220,15 @@ class TestCalculateDemandMarketingEffect:
     def test_result_contains_all_components(self):
         """Result includes all component contributions."""
         scenario = ScenarioConfig(
-            sensitivity=type('obj', (object,), {
-                'demand_sensitivity': 0.55,
-                'marketing_sensitivity': 0.30,
-                'interaction_k': 0.25,
-            })(),
+            sensitivity=type(
+                "obj",
+                (object,),
+                {
+                    "demand_sensitivity": 0.55,
+                    "marketing_sensitivity": 0.30,
+                    "interaction_k": 0.25,
+                },
+            )(),
             market_demand_override=0.05,
             marketing_effectiveness_override=0.03,
         )
@@ -211,24 +236,28 @@ class TestCalculateDemandMarketingEffect:
         result = calculate_demand_marketing_effect(scenario, macro_impact)
 
         assert isinstance(result, DemandMarketingResult)
-        assert hasattr(result, 'demand')
-        assert hasattr(result, 'marketing_effectiveness')
-        assert hasattr(result, 'demand_sensitivity')
-        assert hasattr(result, 'marketing_sensitivity')
-        assert hasattr(result, 'interaction_k')
-        assert hasattr(result, 'demand_contribution')
-        assert hasattr(result, 'marketing_contribution')
-        assert hasattr(result, 'interaction_contribution')
-        assert hasattr(result, 'total_effect')
+        assert hasattr(result, "demand")
+        assert hasattr(result, "marketing_effectiveness")
+        assert hasattr(result, "demand_sensitivity")
+        assert hasattr(result, "marketing_sensitivity")
+        assert hasattr(result, "interaction_k")
+        assert hasattr(result, "demand_contribution")
+        assert hasattr(result, "marketing_contribution")
+        assert hasattr(result, "interaction_contribution")
+        assert hasattr(result, "total_effect")
 
     def test_result_is_finite(self):
         """Result values are finite."""
         scenario = ScenarioConfig(
-            sensitivity=type('obj', (object,), {
-                'demand_sensitivity': 0.55,
-                'marketing_sensitivity': 0.30,
-                'interaction_k': 0.25,
-            })(),
+            sensitivity=type(
+                "obj",
+                (object,),
+                {
+                    "demand_sensitivity": 0.55,
+                    "marketing_sensitivity": 0.30,
+                    "interaction_k": 0.25,
+                },
+            )(),
             market_demand_override=0.05,
             marketing_effectiveness_override=0.03,
         )
@@ -399,10 +428,17 @@ class TestCalculatePromoEffect:
         result = calculate_promo_effect(promo_config, sensitivity_config, baseline_budget=100000.0)
 
         # BudgetContribution = BudgetDeviation * PromoSensitivity
-        assert math.isclose(result.budget_contribution, promo_config.budget_deviation * sensitivity_config.promo_sensitivity)
+        assert math.isclose(
+            result.budget_contribution,
+            promo_config.budget_deviation * sensitivity_config.promo_sensitivity,
+        )
 
         # IntensityContribution = BudgetRatio * (IntensityRatio - 1) * PromoSensitivity
-        expected_intensity = result.budget_ratio * (result.intensity_ratio - 1.0) * sensitivity_config.promo_sensitivity
+        expected_intensity = (
+            result.budget_ratio
+            * (result.intensity_ratio - 1.0)
+            * sensitivity_config.promo_sensitivity
+        )
         assert math.isclose(result.intensity_contribution, expected_intensity)
 
         # Total
@@ -423,17 +459,17 @@ class TestCalculatePromoEffect:
         result = calculate_promo_effect(promo_config, sensitivity_config, baseline_budget=100000.0)
 
         assert isinstance(result, PromoResult)
-        assert hasattr(result, 'budget_deviation')
-        assert hasattr(result, 'intensity')
-        assert hasattr(result, 'conversion_coeff')
-        assert hasattr(result, 'promo_sensitivity')
-        assert hasattr(result, 'baseline_budget')
-        assert hasattr(result, 'budget_ratio')
-        assert hasattr(result, 'intensity_ratio')
-        assert hasattr(result, 'promo_index')
-        assert hasattr(result, 'budget_contribution')
-        assert hasattr(result, 'intensity_contribution')
-        assert hasattr(result, 'promo_effect')
+        assert hasattr(result, "budget_deviation")
+        assert hasattr(result, "intensity")
+        assert hasattr(result, "conversion_coeff")
+        assert hasattr(result, "promo_sensitivity")
+        assert hasattr(result, "baseline_budget")
+        assert hasattr(result, "budget_ratio")
+        assert hasattr(result, "intensity_ratio")
+        assert hasattr(result, "promo_index")
+        assert hasattr(result, "budget_contribution")
+        assert hasattr(result, "intensity_contribution")
+        assert hasattr(result, "promo_effect")
 
     def test_result_is_finite(self):
         """Result values are finite."""
@@ -591,9 +627,11 @@ class TestCalculateTotalAdjustment:
         assert math.isclose(result.total_adjustment, expected_total, rel_tol=1e-10)
 
         # DemandMarketingEffect = demand_contrib + marketing_contrib + interaction_contrib
-        expected_dm = (result.demand_marketing.demand_contribution +
-                       result.demand_marketing.marketing_contribution +
-                       result.demand_marketing.interaction_contribution)
+        expected_dm = (
+            result.demand_marketing.demand_contribution
+            + result.demand_marketing.marketing_contribution
+            + result.demand_marketing.interaction_contribution
+        )
         assert math.isclose(result.demand_marketing.total_effect, expected_dm, rel_tol=1e-10)
 
         # PromoEffect = budget_contrib + intensity_contrib
@@ -636,12 +674,12 @@ class TestCalculateTotalAdjustment:
         result = calculate_total_adjustment(scenario, 2027, 1, baseline_budget=100000.0)
 
         assert isinstance(result, TotalAdjustmentResult)
-        assert hasattr(result, 'demand_marketing')
-        assert hasattr(result, 'promo')
-        assert hasattr(result, 'macro_impact')
-        assert hasattr(result, 'total_adjustment')
-        assert hasattr(result, 'final_adjustment')
-        assert hasattr(result, 'cap_applied')
+        assert hasattr(result, "demand_marketing")
+        assert hasattr(result, "promo")
+        assert hasattr(result, "macro_impact")
+        assert hasattr(result, "total_adjustment")
+        assert hasattr(result, "final_adjustment")
+        assert hasattr(result, "cap_applied")
 
         assert isinstance(result.demand_marketing, DemandMarketingResult)
         assert isinstance(result.promo, PromoResult)
@@ -660,7 +698,9 @@ class TestCalculateTotalAdjustment:
         )
         # Quarter 2 with score 3 -> market_demand = 3*0.8/100 = 0.024
         result_q2 = calculate_total_adjustment(scenario, 2027, 2, baseline_budget=100000.0)
-        result_q1 = calculate_total_adjustment(scenario, 2027, 1, baseline_budget=100000.0)  # No score -> 0
+        result_q1 = calculate_total_adjustment(
+            scenario, 2027, 1, baseline_budget=100000.0
+        )  # No score -> 0
 
         # Q2 should have higher demand effect
         assert result_q2.demand_marketing.demand > result_q1.demand_marketing.demand
@@ -678,11 +718,17 @@ class TestCalculateTotalAdjustment:
             market_demand_override=None,
             marketing_effectiveness_override=0.0,
         )
-        result_q1_monthly = calculate_total_adjustment(scenario_override, 2027, 1, "2027-01", baseline_budget=100000.0)
-        result_q1_no_month = calculate_total_adjustment(scenario_override, 2027, 1, baseline_budget=100000.0)
+        result_q1_monthly = calculate_total_adjustment(
+            scenario_override, 2027, 1, "2027-01", baseline_budget=100000.0
+        )
+        result_q1_no_month = calculate_total_adjustment(
+            scenario_override, 2027, 1, baseline_budget=100000.0
+        )
 
         # Monthly override (score 5) should give higher demand than quarterly (score 1)
-        assert result_q1_monthly.demand_marketing.demand > result_q1_no_month.demand_marketing.demand
+        assert (
+            result_q1_monthly.demand_marketing.demand > result_q1_no_month.demand_marketing.demand
+        )
 
 
 class TestBaselineBudgetValidation:
@@ -727,9 +773,13 @@ class TestBaselineBudgetValidation:
         """Boolean baseline budget raises ValueError."""
         promo_config = PromoConfig(budget_deviation=0.10, intensity=0)
         sensitivity_config = SensitivityConfig(promo_sensitivity=0.25)
-        with pytest.raises(ValueError, match="Baseline budget must be a numeric value, not boolean"):
+        with pytest.raises(
+            ValueError, match="Baseline budget must be a numeric value, not boolean"
+        ):
             calculate_promo_effect(promo_config, sensitivity_config, baseline_budget=True)
-        with pytest.raises(ValueError, match="Baseline budget must be a numeric value, not boolean"):
+        with pytest.raises(
+            ValueError, match="Baseline budget must be a numeric value, not boolean"
+        ):
             calculate_promo_effect(promo_config, sensitivity_config, baseline_budget=False)
 
     def test_string_baseline_budget_raises(self):
@@ -804,10 +854,13 @@ class TestDecompositionAssert:
                 conversion_coeff=0.02,
             )
             sensitivity_config = SensitivityConfig(promo_sensitivity=promo_sens)
-            result = calculate_promo_effect(promo_config, sensitivity_config, baseline_budget=100000.0)
+            result = calculate_promo_effect(
+                promo_config, sensitivity_config, baseline_budget=100000.0
+            )
             sum_contributions = result.budget_contribution + result.intensity_contribution
-            assert math.isclose(sum_contributions, result.promo_effect, rel_tol=1e-10), \
+            assert math.isclose(sum_contributions, result.promo_effect, rel_tol=1e-10), (
                 f"Decomposition failed for budget_dev={budget_dev}, intensity={intensity}, promo_sens={promo_sens}"
+            )
 
 
 if __name__ == "__main__":

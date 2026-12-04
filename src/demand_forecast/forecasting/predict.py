@@ -87,9 +87,7 @@ def generate_monthly_forecast(
         future_row = df_future.iloc[[i]].copy()
         future_row[target_col] = np.nan
 
-        future_features, _ = prepare_future_features(
-            current_history, future_row, target_col
-        )
+        future_features, _ = prepare_future_features(current_history, future_row, target_col)
         X_next = future_features.reindex(columns=feature_names, fill_value=0)
 
         y_pred = float(model.predict(X_next)[0])
@@ -101,14 +99,14 @@ def generate_monthly_forecast(
         history_row[target_col] = y_pred
         history_row["is_historical"] = 1
         history_row["is_forecast"] = 0
-        current_history = pd.concat(
-            [current_history, history_row], ignore_index=True
-        )
+        current_history = pd.concat([current_history, history_row], ignore_index=True)
 
-    forecast_df = pd.DataFrame({
-        "date": df_future["date"].iloc[:horizon].values,
-        "forecast": predictions,
-    })
+    forecast_df = pd.DataFrame(
+        {
+            "date": df_future["date"].iloc[:horizon].values,
+            "forecast": predictions,
+        }
+    )
 
     return forecast_df
 
@@ -130,9 +128,7 @@ def generate_monthly_forecast_direct(
     that don't use lagged target features.
     """
     # Prepare features for full future period
-    future_features, future_dates = prepare_future_features(
-        df_historical, df_future, target_col
-    )
+    future_features, future_dates = prepare_future_features(df_historical, df_future, target_col)
 
     # Ensure columns match training
     X_future = future_features.reindex(columns=feature_names, fill_value=0)
@@ -140,10 +136,12 @@ def generate_monthly_forecast_direct(
     # Predict all at once
     predictions = model.predict(X_future)
 
-    forecast_df = pd.DataFrame({
-        "date": future_dates.values[:horizon],
-        "forecast": predictions[:horizon],
-    })
+    forecast_df = pd.DataFrame(
+        {
+            "date": future_dates.values[:horizon],
+            "forecast": predictions[:horizon],
+        }
+    )
 
     return forecast_df
 

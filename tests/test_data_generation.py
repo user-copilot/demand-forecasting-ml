@@ -901,7 +901,7 @@ class TestArtificialAnomalyDynamicSigma:
         # by checking the formula: anomaly = 5 * noise_sigma * direction
         # where direction is documented as +1 for index 34
         noise_sigma = 63_600
-        positive_anomaly = 5 * noise_sigma * 1   # +318,000
+        positive_anomaly = 5 * noise_sigma * 1  # +318,000
         negative_anomaly = 5 * noise_sigma * -1  # -318,000
         assert positive_anomaly == 318_000
         assert negative_anomaly == -318_000

@@ -40,12 +40,14 @@ def descriptive_correlations(df: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for comp in components:
         corr = hist["total_revenue"].corr(hist[comp])
-        rows.append({
-            "variable": comp,
-            "correlation_with_revenue": corr,
-            "type": "tautological_component",
-            "note": "Tautological - mathematically determined by construction formula",
-        })
+        rows.append(
+            {
+                "variable": comp,
+                "correlation_with_revenue": corr,
+                "type": "tautological_component",
+                "note": "Tautological - mathematically determined by construction formula",
+            }
+        )
 
     # Also include deterministic drivers (descriptive only)
     drivers = ["marketing_budget", "promotion", "working_days_ua", "trend_phase"]
@@ -58,18 +60,22 @@ def descriptive_correlations(df: pd.DataFrame) -> pd.DataFrame:
                 corr = hist["total_revenue"].corr(hist_drv)
             else:
                 corr = hist["total_revenue"].corr(hist[drv])
-            rows.append({
-                "variable": drv,
-                "correlation_with_revenue": corr,
-                "type": "deterministic_driver",
-                "note": "Descriptive only - known in advance or calendar-computable",
-            })
+            rows.append(
+                {
+                    "variable": drv,
+                    "correlation_with_revenue": corr,
+                    "type": "deterministic_driver",
+                    "note": "Descriptive only - known in advance or calendar-computable",
+                }
+            )
 
     result = pd.DataFrame(rows)
     result["correlation_with_revenue"] = result["correlation_with_revenue"].round(4)
-    result.attrs["warning"] = ("Descriptive correlations only. Component correlations are tautological "
-                                "(revenue = sum of components by construction). "
-                                "Do not use for feature selection.")
+    result.attrs["warning"] = (
+        "Descriptive correlations only. Component correlations are tautological "
+        "(revenue = sum of components by construction). "
+        "Do not use for feature selection."
+    )
     return result
 
 
@@ -95,20 +101,36 @@ def predictive_feature_correlations(df: pd.DataFrame) -> pd.DataFrame:
 
     # Rolling statistics on past revenue
     for window in [3, 6, 12]:
-        hist[f"revenue_rolling_{window}_mean"] = hist["total_revenue"].rolling(window).mean().shift(1)
+        hist[f"revenue_rolling_{window}_mean"] = (
+            hist["total_revenue"].rolling(window).mean().shift(1)
+        )
         hist[f"revenue_rolling_{window}_std"] = hist["total_revenue"].rolling(window).std().shift(1)
 
     # Candidate predictive features (available at forecast time)
     candidates = [
         # Lags of target
-        "revenue_lag_1", "revenue_lag_3", "revenue_lag_6", "revenue_lag_12",
+        "revenue_lag_1",
+        "revenue_lag_3",
+        "revenue_lag_6",
+        "revenue_lag_12",
         # Rolling stats
-        "revenue_rolling_3_mean", "revenue_rolling_6_mean", "revenue_rolling_12_mean",
-        "revenue_rolling_3_std", "revenue_rolling_6_std", "revenue_rolling_12_std",
+        "revenue_rolling_3_mean",
+        "revenue_rolling_6_mean",
+        "revenue_rolling_12_mean",
+        "revenue_rolling_3_std",
+        "revenue_rolling_6_std",
+        "revenue_rolling_12_std",
         # Calendar-computable
-        "month", "quarter", "year", "working_days_ua", "holiday_count", "is_wartime",
+        "month",
+        "quarter",
+        "year",
+        "working_days_ua",
+        "holiday_count",
+        "is_wartime",
         # Deterministic components
-        "trend_component", "seasonal_component", "promo_component",
+        "trend_component",
+        "seasonal_component",
+        "promo_component",
         "working_day_component",
         # Promotion (deterministic calendar)
         "promotion",
@@ -130,9 +152,9 @@ def predictive_feature_correlations(df: pd.DataFrame) -> pd.DataFrame:
         feat_values = hist.loc[valid, feat]
         # Check if string-like dtype (object, string, arrow string)
         is_string_dtype = (
-            feat_values.dtype == 'object' or
-            pd.api.types.is_string_dtype(feat_values.dtype) or
-            str(feat_values.dtype).startswith('string')
+            feat_values.dtype == "object"
+            or pd.api.types.is_string_dtype(feat_values.dtype)
+            or str(feat_values.dtype).startswith("string")
         )
 
         if is_string_dtype:
@@ -155,21 +177,25 @@ def predictive_feature_correlations(df: pd.DataFrame) -> pd.DataFrame:
         if pd.isna(corr):
             continue
 
-        rows.append({
-            "feature": feat,
-            "correlation_with_revenue": corr,
-            "n_valid": int(valid.sum()),
-            "category": _feature_category(feat),
-        })
+        rows.append(
+            {
+                "feature": feat,
+                "correlation_with_revenue": corr,
+                "n_valid": int(valid.sum()),
+                "category": _feature_category(feat),
+            }
+        )
 
     result = pd.DataFrame(rows)
     if len(result) > 0:
         result["correlation_with_revenue"] = result["correlation_with_revenue"].round(4)
         result = result.sort_values("correlation_with_revenue", key=abs, ascending=False)
 
-    result.attrs["note"] = ("Predictive feature candidates only - correlations on historical data. "
-                             "Final feature selection deferred to Phase 4. "
-                             "Features requiring approved business plan (marketing_budget, ROAS) excluded.")
+    result.attrs["note"] = (
+        "Predictive feature candidates only - correlations on historical data. "
+        "Final feature selection deferred to Phase 4. "
+        "Features requiring approved business plan (marketing_budget, ROAS) excluded."
+    )
     return result
 
 
@@ -181,8 +207,12 @@ def _feature_category(feat: str) -> str:
         return "target_rolling"
     if feat in ["month", "quarter", "year", "working_days_ua", "holiday_count", "is_wartime"]:
         return "calendar"
-    if feat in ["trend_component", "seasonal_component", "promo_component",
-                "working_day_component"]:
+    if feat in [
+        "trend_component",
+        "seasonal_component",
+        "promo_component",
+        "working_day_component",
+    ]:
         return "deterministic_component"
     if feat == "promotion":
         return "promotion_calendar"
@@ -204,6 +234,7 @@ def variable_availability_table(cfg: DataConfig) -> pd.DataFrame:
         DataFrame with variable classification
     """
     from demand_forecast.eda.drivers import driver_availability_classification
+
     return driver_availability_classification(cfg)
 
 
@@ -224,11 +255,13 @@ def lag_correlation_analysis(df: pd.DataFrame, max_lag: int = 12) -> pd.DataFram
     for lag in range(1, max_lag + 1):
         if lag < len(hist):
             corr = hist.autocorr(lag=lag)
-            rows.append({
-                "lag": lag,
-                "autocorrelation": corr,
-                "n_pairs": len(hist) - lag,
-            })
+            rows.append(
+                {
+                    "lag": lag,
+                    "autocorrelation": corr,
+                    "n_pairs": len(hist) - lag,
+                }
+            )
 
     result = pd.DataFrame(rows)
     result["autocorrelation"] = result["autocorrelation"].round(4)

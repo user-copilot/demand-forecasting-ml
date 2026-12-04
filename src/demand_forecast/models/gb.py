@@ -4,8 +4,6 @@ Gradient Boosting Regressor model for demand forecasting.
 Uses scikit-learn's GradientBoostingRegressor with configured parameters.
 """
 
-from typing import Optional
-
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor
@@ -24,7 +22,7 @@ class GBForecaster:
 
     def __init__(
         self,
-        params: Optional[dict] = None,
+        params: dict | None = None,
         random_state: int = 42,
     ):
         """
@@ -42,9 +40,9 @@ class GBForecaster:
         params.setdefault("random_state", random_state)
 
         self.params = params
-        self.model: Optional[GradientBoostingRegressor] = None
+        self.model: GradientBoostingRegressor | None = None
         self.is_fitted = False
-        self.feature_names: Optional[list[str]] = None
+        self.feature_names: list[str] | None = None
 
     def fit(self, X: pd.DataFrame, y: pd.Series) -> "GBForecaster":
         """
@@ -129,9 +127,7 @@ class GBForecaster:
             future_row["is_historical"] = 0
             future_row["is_forecast"] = 1
 
-            future_features, _ = prepare_future_features(
-                current_history, future_row, target_col
-            )
+            future_features, _ = prepare_future_features(current_history, future_row, target_col)
             next_pred = self.predict(future_features)
             prediction = float(next_pred[0])
             predictions.append(prediction)
@@ -140,8 +136,6 @@ class GBForecaster:
             history_row[target_col] = prediction
             history_row["is_historical"] = 1
             history_row["is_forecast"] = 0
-            current_history = pd.concat(
-                [current_history, history_row], ignore_index=True
-            )
+            current_history = pd.concat([current_history, history_row], ignore_index=True)
 
         return np.array(predictions)

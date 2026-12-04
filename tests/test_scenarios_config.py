@@ -110,8 +110,16 @@ class TestMacroConfig:
         """Valid quarterly scores are accepted."""
         macro = MacroConfig(
             quarterly_scores={
-                (2026, 1): {"military_situation": 1, "tax_policy": 0, "economic_recovery_funding": -1},
-                (2027, 2): {"military_situation": 3, "tax_policy": 1, "economic_recovery_funding": 0},
+                (2026, 1): {
+                    "military_situation": 1,
+                    "tax_policy": 0,
+                    "economic_recovery_funding": -1,
+                },
+                (2027, 2): {
+                    "military_situation": 3,
+                    "tax_policy": 1,
+                    "economic_recovery_funding": 0,
+                },
             }
         )
         assert macro.quarterly_scores[(2026, 1)]["military_situation"] == 1
@@ -179,7 +187,9 @@ class TestMacroConfig:
             "tax_policy": {"market_demand": 0.5, "marketing_effectiveness": 0.0},
             "economic_recovery_funding": {"market_demand": 0.8, "marketing_effectiveness": 0.0},
         }
-        with pytest.raises(ValueError, match="must have 'market_demand' and 'marketing_effectiveness'"):
+        with pytest.raises(
+            ValueError, match="must have 'market_demand' and 'marketing_effectiveness'"
+        ):
             MacroConfig(impact_matrix=bad_matrix)
 
     def test_get_factor_score_quarterly(self):
@@ -202,7 +212,13 @@ class TestMacroConfig:
     def test_calculate_market_demand_impact(self):
         """calculate_market_demand_impact sums score * coefficient."""
         macro = MacroConfig(
-            quarterly_scores={(2027, 1): {"military_situation": 1, "tax_policy": 3, "economic_recovery_funding": 5}}
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 1,
+                    "tax_policy": 3,
+                    "economic_recovery_funding": 5,
+                }
+            }
         )
         # 1*0.8 + 3*0.5 + 5*0.8 = 0.8 + 1.5 + 4.0 = 6.3 pp
         impact = macro.calculate_market_demand_impact(2027, 1)
@@ -211,7 +227,13 @@ class TestMacroConfig:
     def test_calculate_marketing_effectiveness_impact(self):
         """calculate_marketing_effectiveness_impact uses marketing coefficients (default 0)."""
         macro = MacroConfig(
-            quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5, "economic_recovery_funding": 5}}
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 5,
+                    "economic_recovery_funding": 5,
+                }
+            }
         )
         # All marketing_effectiveness coefficients are 0.0 in default matrix
         impact = macro.calculate_marketing_effectiveness_impact(2027, 1)
@@ -225,7 +247,9 @@ class TestMacroConfig:
             "economic_recovery_funding": {"market_demand": 0.8, "marketing_effectiveness": 0.0},
         }
         macro = MacroConfig(
-            quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5}},  # valid scores
+            quarterly_scores={
+                (2027, 1): {"military_situation": 5, "tax_policy": 5}
+            },  # valid scores
             impact_matrix=custom_matrix,
         )
         assert macro.impact_matrix["military_situation"]["marketing_effectiveness"] == 0.1
@@ -411,7 +435,15 @@ class TestScenarioConfig:
     def test_get_market_demand_uses_macro(self):
         """get_market_demand calculates from macro when no override."""
         scenario = ScenarioConfig(
-            macro=MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 0, "economic_recovery_funding": 0}})
+            macro=MacroConfig(
+                quarterly_scores={
+                    (2027, 1): {
+                        "military_situation": 5,
+                        "tax_policy": 0,
+                        "economic_recovery_funding": 0,
+                    }
+                }
+            )
         )
         # 5 * 0.8 = 4.0 pp = 0.04 decimal
         assert scenario.get_market_demand(2027, 1) == 0.04
@@ -643,7 +675,9 @@ class TestMatrixIsolation:
         """Reassigning the entire impact_matrix is blocked by frozen=True."""
         macro = MacroConfig()
         with pytest.raises(AttributeError):
-            macro.impact_matrix = {"military_situation": {"market_demand": 1.0, "marketing_effectiveness": 0.0}}
+            macro.impact_matrix = {
+                "military_situation": {"market_demand": 1.0, "marketing_effectiveness": 0.0}
+            }
 
 
 class TestMonthlyOverrideValidation:
@@ -836,7 +870,10 @@ class TestMarketingEffectivenessHybridMode:
             "economic_recovery_funding": {"market_demand": 0.8, "marketing_effectiveness": 0.0},
         }
         macro = MacroConfig(
-            quarterly_scores={(2027, 1): {"military_situation": 3}, (2027, 2): {"military_situation": 5}},
+            quarterly_scores={
+                (2027, 1): {"military_situation": 3},
+                (2027, 2): {"military_situation": 5},
+            },
             impact_matrix=custom_matrix,
         )
         scenario = ScenarioConfig(macro=macro, marketing_effectiveness_override=None)
@@ -888,26 +925,62 @@ class TestTemplateInitialValues:
     def test_optimistic_sensitivity_in_ranges(self):
         """Optimistic scenario sensitivities within declared ranges."""
         opt = create_optimistic_scenario()
-        assert DEMAND_SENSITIVITY_RANGE[0] <= opt.sensitivity.demand_sensitivity <= DEMAND_SENSITIVITY_RANGE[1]
-        assert MARKETING_SENSITIVITY_RANGE[0] <= opt.sensitivity.marketing_sensitivity <= MARKETING_SENSITIVITY_RANGE[1]
+        assert (
+            DEMAND_SENSITIVITY_RANGE[0]
+            <= opt.sensitivity.demand_sensitivity
+            <= DEMAND_SENSITIVITY_RANGE[1]
+        )
+        assert (
+            MARKETING_SENSITIVITY_RANGE[0]
+            <= opt.sensitivity.marketing_sensitivity
+            <= MARKETING_SENSITIVITY_RANGE[1]
+        )
         assert INTERACTION_K_RANGE[0] <= opt.sensitivity.interaction_k <= INTERACTION_K_RANGE[1]
-        assert PROMO_SENSITIVITY_RANGE[0] <= opt.sensitivity.promo_sensitivity <= PROMO_SENSITIVITY_RANGE[1]
+        assert (
+            PROMO_SENSITIVITY_RANGE[0]
+            <= opt.sensitivity.promo_sensitivity
+            <= PROMO_SENSITIVITY_RANGE[1]
+        )
 
     def test_base_sensitivity_in_ranges(self):
         """Base scenario sensitivities within declared ranges."""
         base = create_base_scenario()
-        assert DEMAND_SENSITIVITY_RANGE[0] <= base.sensitivity.demand_sensitivity <= DEMAND_SENSITIVITY_RANGE[1]
-        assert MARKETING_SENSITIVITY_RANGE[0] <= base.sensitivity.marketing_sensitivity <= MARKETING_SENSITIVITY_RANGE[1]
+        assert (
+            DEMAND_SENSITIVITY_RANGE[0]
+            <= base.sensitivity.demand_sensitivity
+            <= DEMAND_SENSITIVITY_RANGE[1]
+        )
+        assert (
+            MARKETING_SENSITIVITY_RANGE[0]
+            <= base.sensitivity.marketing_sensitivity
+            <= MARKETING_SENSITIVITY_RANGE[1]
+        )
         assert INTERACTION_K_RANGE[0] <= base.sensitivity.interaction_k <= INTERACTION_K_RANGE[1]
-        assert PROMO_SENSITIVITY_RANGE[0] <= base.sensitivity.promo_sensitivity <= PROMO_SENSITIVITY_RANGE[1]
+        assert (
+            PROMO_SENSITIVITY_RANGE[0]
+            <= base.sensitivity.promo_sensitivity
+            <= PROMO_SENSITIVITY_RANGE[1]
+        )
 
     def test_pessimistic_sensitivity_in_ranges(self):
         """Pessimistic scenario sensitivities within declared ranges."""
         pess = create_pessimistic_scenario()
-        assert DEMAND_SENSITIVITY_RANGE[0] <= pess.sensitivity.demand_sensitivity <= DEMAND_SENSITIVITY_RANGE[1]
-        assert MARKETING_SENSITIVITY_RANGE[0] <= pess.sensitivity.marketing_sensitivity <= MARKETING_SENSITIVITY_RANGE[1]
+        assert (
+            DEMAND_SENSITIVITY_RANGE[0]
+            <= pess.sensitivity.demand_sensitivity
+            <= DEMAND_SENSITIVITY_RANGE[1]
+        )
+        assert (
+            MARKETING_SENSITIVITY_RANGE[0]
+            <= pess.sensitivity.marketing_sensitivity
+            <= MARKETING_SENSITIVITY_RANGE[1]
+        )
         assert INTERACTION_K_RANGE[0] <= pess.sensitivity.interaction_k <= INTERACTION_K_RANGE[1]
-        assert PROMO_SENSITIVITY_RANGE[0] <= pess.sensitivity.promo_sensitivity <= PROMO_SENSITIVITY_RANGE[1]
+        assert (
+            PROMO_SENSITIVITY_RANGE[0]
+            <= pess.sensitivity.promo_sensitivity
+            <= PROMO_SENSITIVITY_RANGE[1]
+        )
 
     def test_optimistic_promo_deviation_initial(self):
         """Optimistic initial budget deviation is +15%."""

@@ -31,10 +31,10 @@ jobs:
         run: uv sync --all-extras --frozen
 
       - name: Run Ruff linter
-        run: uv run ruff check .
+        run: uv run ruff check src/ tests/
 
       - name: Run Ruff formatter check
-        run: uv run ruff format --check .
+        run: uv run ruff format --check src/ tests/
 
       - name: Run tests with coverage
         run: uv run pytest --cov=src/demand_forecast --cov-report=xml --cov-report=term-missing

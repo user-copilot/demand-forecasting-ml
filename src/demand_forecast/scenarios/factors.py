@@ -22,6 +22,7 @@ class MacroFactorContribution:
     All values in percentage points (pp) for macro contributions,
     decimal for effective market demand/marketing effectiveness.
     """
+
     factor_name: str
     macro_score: int
     market_demand_pp: float
@@ -36,6 +37,7 @@ class MacroImpactResult:
     Distinguishes between raw macro-derived values and effective values
     (which may be replaced by manual overrides).
     """
+
     # Individual factor contributions (percentage points)
     factor_contributions: tuple[MacroFactorContribution, ...]
 
@@ -83,14 +85,18 @@ def calculate_factor_contributions(
     for factor in MACRO_FACTORS:
         score = macro_config.get_factor_score(factor, year, quarter, month)
         market_demand_pp = score * macro_config.impact_matrix[factor]["market_demand"]
-        marketing_effectiveness_pp = score * macro_config.impact_matrix[factor]["marketing_effectiveness"]
+        marketing_effectiveness_pp = (
+            score * macro_config.impact_matrix[factor]["marketing_effectiveness"]
+        )
 
-        contributions.append(MacroFactorContribution(
-            factor_name=factor,
-            macro_score=score,
-            market_demand_pp=market_demand_pp,
-            marketing_effectiveness_pp=marketing_effectiveness_pp,
-        ))
+        contributions.append(
+            MacroFactorContribution(
+                factor_name=factor,
+                macro_score=score,
+                market_demand_pp=market_demand_pp,
+                marketing_effectiveness_pp=marketing_effectiveness_pp,
+            )
+        )
 
     return tuple(contributions)
 
@@ -133,7 +139,9 @@ def calculate_macro_impact(
 
     # Check for manual overrides
     market_demand_override_applied = scenario_config.market_demand_override is not None
-    marketing_effectiveness_override_applied = scenario_config.marketing_effectiveness_override is not None
+    marketing_effectiveness_override_applied = (
+        scenario_config.marketing_effectiveness_override is not None
+    )
 
     # Effective values before clipping: override takes precedence over raw macro-derived
     if market_demand_override_applied:
@@ -144,13 +152,17 @@ def calculate_macro_impact(
 
     if marketing_effectiveness_override_applied:
         assert scenario_config.marketing_effectiveness_override is not None
-        effective_marketing_effectiveness_pre_clip = scenario_config.marketing_effectiveness_override
+        effective_marketing_effectiveness_pre_clip = (
+            scenario_config.marketing_effectiveness_override
+        )
     else:
         effective_marketing_effectiveness_pre_clip = raw_marketing_effectiveness
 
     # Apply clipping to final effective values (after override)
     effective_market_demand = max(-0.10, min(0.10, effective_market_demand_pre_clip))
-    effective_marketing_effectiveness = max(-0.10, min(0.10, effective_marketing_effectiveness_pre_clip))
+    effective_marketing_effectiveness = max(
+        -0.10, min(0.10, effective_marketing_effectiveness_pre_clip)
+    )
 
     return MacroImpactResult(
         factor_contributions=contributions,

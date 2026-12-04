@@ -5,14 +5,14 @@ Implements expanding-window validation with multiple forecast horizons.
 For horizons > 1, uses recursive prediction to prevent leakage.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 import numpy as np
 import pandas as pd
 
 from demand_forecast.config import config
-from demand_forecast.data.features import FeatureSet, prepare_features, prepare_future_features
+from demand_forecast.data.features import prepare_features, prepare_future_features
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,7 @@ class ModelValidationResults:
 def calculate_metrics(
     y_true: np.ndarray,
     y_pred: np.ndarray,
-    y_train: Optional[np.ndarray] = None,
+    y_train: np.ndarray | None = None,
 ) -> dict[str, float]:
     """
     Calculate evaluation metrics.
@@ -274,14 +274,12 @@ def run_walkforward_validation(
                 needed_history = _get_max_history_needed()
                 combined = pd.concat([train_df.tail(needed_history), test_df], ignore_index=True)
                 features_test = prepare_features(combined, target_col)
-                X_test = features_test.X.iloc[needed_history:needed_history + 1]
+                X_test = features_test.X.iloc[needed_history : needed_history + 1]
                 y_pred = model.predict(X_test)
             else:
                 # Recursive multi-step: predict horizon steps from forecast origin
                 # Use only training data as history
-                y_pred = _predict_recursive_at_origin(
-                    model, train_df, test_df, horizon, target_col
-                )
+                y_pred = _predict_recursive_at_origin(model, train_df, test_df, horizon, target_col)
 
             # Create validation window
             val_window = ValidationWindow(
@@ -300,7 +298,7 @@ def run_walkforward_validation(
         window_metrics = []
         for w in validation_windows:
             # Need training target for MASE - use the training data for this window
-            train_df = df.iloc[windows[w.window_id][0]:windows[w.window_id][1]]
+            train_df = df.iloc[windows[w.window_id][0] : windows[w.window_id][1]]
             metrics = calculate_metrics(w.y_true, w.y_pred, train_df[target_col].values)
             window_metrics.append(metrics)
 
@@ -379,9 +377,7 @@ def evaluate_on_final_test(
             for i in range(len(df_test)):
                 # Prepare features for next month
                 test_row = df_test.iloc[[i]].copy()
-                future_features, _ = prepare_future_features(
-                    current_history, test_row, target_col
-                )
+                future_features, _ = prepare_future_features(current_history, test_row, target_col)
                 pred = model.predict(future_features)
                 y_pred.append(pred[0])
                 y_true.append(test_row[target_col].values[0])
@@ -391,7 +387,9 @@ def evaluate_on_final_test(
                 new_row["is_historical"] = 1
                 current_history = pd.concat([current_history, new_row], ignore_index=True)
 
-            metrics = calculate_metrics(np.array(y_true), np.array(y_pred), df_dev[target_col].values)
+            metrics = calculate_metrics(
+                np.array(y_true), np.array(y_pred), df_dev[target_col].values
+            )
             results[horizon] = metrics
 
         elif horizon == 3:
@@ -425,7 +423,9 @@ def evaluate_on_final_test(
                 window_true = df_test.iloc[window_start:window_end][target_col].values
                 y_true_all.extend(window_true)
 
-            metrics = calculate_metrics(np.array(y_true_all), np.array(y_pred_all), df_dev[target_col].values)
+            metrics = calculate_metrics(
+                np.array(y_true_all), np.array(y_pred_all), df_dev[target_col].values
+            )
             results[horizon] = metrics
 
         elif horizon == 12:

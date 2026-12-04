@@ -40,9 +40,9 @@ def feature_candidates(df: pd.DataFrame, cfg: DataConfig) -> list[dict]:
         targ_values = target[valid]
         # Check if string-like dtype (object, string, arrow string)
         is_string_dtype = (
-            feat_values.dtype == 'object' or
-            pd.api.types.is_string_dtype(feat_values.dtype) or
-            str(feat_values.dtype).startswith('string')
+            feat_values.dtype == "object"
+            or pd.api.types.is_string_dtype(feat_values.dtype)
+            or str(feat_values.dtype).startswith("string")
         )
         if is_string_dtype:
             return None
@@ -107,18 +107,20 @@ def feature_candidates(df: pd.DataFrame, cfg: DataConfig) -> list[dict]:
         if feat_name in hist.columns:
             corr = _safe_corr(target, hist[feat_name])
             if corr is not None:
-                candidate_features.append({
-                    "feature": feat_name,
-                    "category": cat,
-                    "description": desc,
-                    "available_at_forecast": True,
-                    "target_derived": False,
-                    "requires_business_plan": False,
-                    "calendar_computable": False,
-                    "known_in_advance": False,
-                    "historical_correlation": corr,
-                    "n_valid": int(hist[feat_name].notna().sum()),
-                })
+                candidate_features.append(
+                    {
+                        "feature": feat_name,
+                        "category": cat,
+                        "description": desc,
+                        "available_at_forecast": True,
+                        "target_derived": False,
+                        "requires_business_plan": False,
+                        "calendar_computable": False,
+                        "known_in_advance": False,
+                        "historical_correlation": corr,
+                        "n_valid": int(hist[feat_name].notna().sum()),
+                    }
+                )
 
     return candidate_features
 
@@ -152,7 +154,9 @@ def data_quality_conclusions(df_clean: pd.DataFrame, df_dirty: pd.DataFrame) -> 
         "clean_data": {
             "natural_outliers": {
                 "count": int(n_natural),
-                "rate_pct": round(n_natural / len(df_clean[df_clean["is_historical"] == 1]) * 100, 2),
+                "rate_pct": round(
+                    n_natural / len(df_clean[df_clean["is_historical"] == 1]) * 100, 2
+                ),
                 "mechanism": "2% monthly probability, ±3×noise_sigma (dynamic), random sign",
                 "period": "Historical only (94 months)",
                 "transparent_columns": ["natural_outlier_flag", "natural_outlier_effect"],
@@ -181,8 +185,8 @@ def data_quality_conclusions(df_clean: pd.DataFrame, df_dirty: pd.DataFrame) -> 
             },
         },
         "separation_verified": "Natural outliers preserved in clean data; "
-                               "artificial defects only in corrupted dataset; "
-                               "anomaly does not affect noise_component",
+        "artificial defects only in corrupted dataset; "
+        "anomaly does not affect noise_component",
     }
 
 
@@ -206,6 +210,7 @@ def modeling_readiness_assessment(df: pd.DataFrame, cfg: DataConfig) -> dict:
 
     # Feature availability
     from demand_forecast.eda.drivers import driver_availability_classification
+
     avail = driver_availability_classification(cfg)
     n_predictive = avail["predictive_candidate"].sum()
     n_requires_plan = avail["requires_approved_business_plan"].sum()
@@ -242,7 +247,7 @@ def modeling_readiness_assessment(df: pd.DataFrame, cfg: DataConfig) -> dict:
         },
         "validation_strategy": {
             "method": "Rolling-origin backtesting (Phase 4)",
-            "n_splits": cfg.validation.n_splits if hasattr(cfg, 'validation') else 5,
+            "n_splits": cfg.validation.n_splits if hasattr(cfg, "validation") else 5,
             "test_size": 12,
             "gap": 0,
         },

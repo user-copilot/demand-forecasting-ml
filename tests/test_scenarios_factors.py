@@ -34,7 +34,15 @@ class TestCalculateFactorContributions:
 
     def test_military_situation_independently(self):
         """Military Situation factor at scores -5, 0, +5."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 0, "economic_recovery_funding": 0}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 0,
+                    "economic_recovery_funding": 0,
+                }
+            }
+        )
         contribs = calculate_factor_contributions(macro, 2027, 1)
 
         mil_contrib = next(c for c in contribs if c.factor_name == "military_situation")
@@ -44,7 +52,15 @@ class TestCalculateFactorContributions:
 
     def test_tax_policy_independently(self):
         """Tax Policy factor at scores -5, 0, +5."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 0, "tax_policy": -5, "economic_recovery_funding": 0}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 0,
+                    "tax_policy": -5,
+                    "economic_recovery_funding": 0,
+                }
+            }
+        )
         contribs = calculate_factor_contributions(macro, 2027, 1)
 
         tax_contrib = next(c for c in contribs if c.factor_name == "tax_policy")
@@ -54,7 +70,15 @@ class TestCalculateFactorContributions:
 
     def test_economic_recovery_funding_independently(self):
         """Economic Recovery Funding factor at scores -5, 0, +5."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 0, "tax_policy": 0, "economic_recovery_funding": 3}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 0,
+                    "tax_policy": 0,
+                    "economic_recovery_funding": 3,
+                }
+            }
+        )
         contribs = calculate_factor_contributions(macro, 2027, 1)
 
         erf_contrib = next(c for c in contribs if c.factor_name == "economic_recovery_funding")
@@ -64,7 +88,15 @@ class TestCalculateFactorContributions:
 
     def test_zero_scores_produce_zero_contributions(self):
         """All factors at 0 produce zero contributions."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 0, "tax_policy": 0, "economic_recovery_funding": 0}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 0,
+                    "tax_policy": 0,
+                    "economic_recovery_funding": 0,
+                }
+            }
+        )
         contribs = calculate_factor_contributions(macro, 2027, 1)
 
         for c in contribs:
@@ -73,7 +105,15 @@ class TestCalculateFactorContributions:
 
     def test_returns_all_three_factors(self):
         """Returns contributions for all three factors in correct order."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 1, "tax_policy": 3, "economic_recovery_funding": 5}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 1,
+                    "tax_policy": 3,
+                    "economic_recovery_funding": 5,
+                }
+            }
+        )
         contribs = calculate_factor_contributions(macro, 2027, 1)
 
         assert len(contribs) == 3
@@ -97,7 +137,15 @@ class TestCalculateMacroImpact:
 
     def test_combined_positive_impacts(self):
         """Multiple positive factors sum correctly."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 3, "tax_policy": 3, "economic_recovery_funding": 3}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 3,
+                    "tax_policy": 3,
+                    "economic_recovery_funding": 3,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro)
         result = calculate_macro_impact(scenario, 2027, 1)
 
@@ -108,7 +156,15 @@ class TestCalculateMacroImpact:
 
     def test_combined_negative_impacts(self):
         """Multiple negative factors sum correctly."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": -3, "tax_policy": -3, "economic_recovery_funding": -3}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": -3,
+                    "tax_policy": -3,
+                    "economic_recovery_funding": -3,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro)
         result = calculate_macro_impact(scenario, 2027, 1)
 
@@ -118,7 +174,15 @@ class TestCalculateMacroImpact:
 
     def test_mixed_positive_negative_impacts(self):
         """Mixed positive and negative factors."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": -5, "economic_recovery_funding": 0}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": -5,
+                    "economic_recovery_funding": 0,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro)
         result = calculate_macro_impact(scenario, 2027, 1)
 
@@ -129,7 +193,15 @@ class TestCalculateMacroImpact:
     def test_market_demand_clipping_at_positive_10_percent(self):
         """Market demand clipped at +10%."""
         # Max possible: 5*0.8 + 5*0.5 + 5*0.8 = 4.0 + 2.5 + 4.0 = 10.5 pp = 0.105
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5, "economic_recovery_funding": 5}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 5,
+                    "economic_recovery_funding": 5,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro)
         result = calculate_macro_impact(scenario, 2027, 1)
 
@@ -139,7 +211,15 @@ class TestCalculateMacroImpact:
 
     def test_market_demand_clipping_at_negative_10_percent(self):
         """Market demand clipped at -10%."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": -5, "tax_policy": -5, "economic_recovery_funding": -5}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": -5,
+                    "tax_policy": -5,
+                    "economic_recovery_funding": -5,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro)
         result = calculate_macro_impact(scenario, 2027, 1)
 
@@ -155,7 +235,13 @@ class TestCalculateMacroImpact:
             "economic_recovery_funding": {"market_demand": 1.0, "marketing_effectiveness": 0.0},
         }
         macro = MacroConfig(
-            quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5, "economic_recovery_funding": 5}},
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 5,
+                    "economic_recovery_funding": 5,
+                }
+            },
             impact_matrix=custom_matrix,
         )
         scenario = ScenarioConfig(macro=macro)
@@ -167,7 +253,15 @@ class TestCalculateMacroImpact:
 
     def test_manual_market_demand_override_replaces_calculated(self):
         """Manual override replaces calculated value entirely."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5, "economic_recovery_funding": 5}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 5,
+                    "economic_recovery_funding": 5,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro, market_demand_override=0.05)
         result = calculate_macro_impact(scenario, 2027, 1)
 
@@ -201,7 +295,15 @@ class TestCalculateMacroImpact:
 
     def test_marketing_effectiveness_initial_zero_coefficients(self):
         """Marketing Effectiveness uses zero coefficients from default matrix."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5, "economic_recovery_funding": 5}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 5,
+                    "economic_recovery_funding": 5,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro)
         result = calculate_macro_impact(scenario, 2027, 1)
 
@@ -217,7 +319,13 @@ class TestCalculateMacroImpact:
             "economic_recovery_funding": {"market_demand": 0.8, "marketing_effectiveness": 0.0},
         }
         macro = MacroConfig(
-            quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5, "economic_recovery_funding": 0}},
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 5,
+                    "economic_recovery_funding": 0,
+                }
+            },
             impact_matrix=custom_matrix,
         )
         scenario = ScenarioConfig(macro=macro)
@@ -229,7 +337,15 @@ class TestCalculateMacroImpact:
 
     def test_breakdown_internal_consistency(self):
         """Factor contributions sum to raw aggregate."""
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 3, "tax_policy": -3, "economic_recovery_funding": 5}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 3,
+                    "tax_policy": -3,
+                    "economic_recovery_funding": 5,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro)
         result = calculate_macro_impact(scenario, 2027, 1)
 
@@ -370,7 +486,15 @@ class TestClippingOrder:
     def test_matrix_value_out_of_range_override_within_range(self):
         """Matrix gives out-of-range value, override brings it in range."""
         # Matrix: 5*0.8 + 5*0.5 + 5*0.8 = 10.5 pp = 0.105 (exceeds +10%)
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5, "economic_recovery_funding": 5}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 5,
+                    "economic_recovery_funding": 5,
+                }
+            }
+        )
         # Override to 0.05 (within range)
         scenario = ScenarioConfig(macro=macro, market_demand_override=0.05)
         result = calculate_macro_impact(scenario, 2027, 1)
@@ -423,7 +547,15 @@ class TestClippingOrder:
     def test_no_override_matrix_clipped(self):
         """Without override, matrix value gets clipped."""
         # Matrix gives 0.105 (> 0.10)
-        macro = MacroConfig(quarterly_scores={(2027, 1): {"military_situation": 5, "tax_policy": 5, "economic_recovery_funding": 5}})
+        macro = MacroConfig(
+            quarterly_scores={
+                (2027, 1): {
+                    "military_situation": 5,
+                    "tax_policy": 5,
+                    "economic_recovery_funding": 5,
+                }
+            }
+        )
         scenario = ScenarioConfig(macro=macro, market_demand_override=None)
         result = calculate_macro_impact(scenario, 2027, 1)
         assert result.raw_market_demand == 0.105
