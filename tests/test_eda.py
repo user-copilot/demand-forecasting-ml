@@ -8,6 +8,8 @@ Verifies:
 - Consistency with Phase 2 generated data
 """
 
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
@@ -74,9 +76,14 @@ def dirty_data(clean_data):
 class TestOverview:
     """Tests for overview.py functions."""
 
-    def test_load_datasets(self):
-        """Load datasets returns two DataFrames."""
-        clean, dirty = load_datasets()
+    def test_load_datasets(self, clean_data, dirty_data, tmp_path):
+        """Load datasets from explicitly supplied paths."""
+        clean_path = tmp_path / "demand_clean.parquet"
+        dirty_path = tmp_path / "demand_with_issues.parquet"
+        clean_data.to_parquet(clean_path, index=False)
+        dirty_data.to_parquet(dirty_path, index=False)
+
+        clean, dirty = load_datasets(clean_path, dirty_path)
         assert isinstance(clean, pd.DataFrame)
         assert isinstance(dirty, pd.DataFrame)
         assert len(clean) == 108
@@ -457,9 +464,13 @@ class TestIntegration:
         modeling_readiness_assessment(clean_data, config.data)
         eda_summary_report(clean_data, dirty_data, config.data)
 
-    def test_notebook_runs(self):
+    def test_notebook_runs(self, tmp_path):
         """Verify notebook can be executed (smoke test via nbconvert)."""
         import subprocess
+
+        project_root = Path(__file__).resolve().parents[1]
+        notebook_path = project_root / "notebooks" / "01_eda.ipynb"
+        output_path = tmp_path / "test_notebook.ipynb"
 
         result = subprocess.run(
             [
@@ -471,13 +482,13 @@ class TestIntegration:
                 "notebook",
                 "--execute",
                 "--output",
-                "/tmp/test_notebook.ipynb",
-                "notebooks/01_eda.ipynb",
+                str(output_path),
+                str(notebook_path),
             ],
             capture_output=True,
             text=True,
             timeout=300,
-            cwd="/Users/user/Documents/IT_projects/demand_forecasting_ml",
+            cwd=project_root,
         )
         # Notebook execution may have missing display in headless, but should not error on imports/logic
         assert result.returncode == 0, f"Notebook execution failed: {result.stderr}"
