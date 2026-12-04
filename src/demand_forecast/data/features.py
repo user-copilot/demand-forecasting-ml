@@ -6,7 +6,6 @@ no synthetic generator internals, no future information leakage.
 """
 
 from dataclasses import dataclass
-from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -125,8 +124,11 @@ def create_promotion_features(df: pd.DataFrame) -> pd.DataFrame:
     df["promo_lag_1"] = df["is_promo_month"].shift(1)
     df["promo_lag_2"] = df["is_promo_month"].shift(2)
 
-    # Lead promotion indicator (next month is promo)
-    df["promo_lead_1"] = df["is_promo_month"].shift(-1)
+    # Lead promotion indicator (next calendar month is promo).
+    # Derive it from the calendar so it remains correct even when only a
+    # single future row is supplied during recursive forecasting.
+    next_month = (df["month"] % 12) + 1
+    df["promo_lead_1"] = next_month.isin(config.data.promo_months).astype(int)
 
     return df
 

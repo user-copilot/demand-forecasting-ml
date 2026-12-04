@@ -169,6 +169,7 @@ def _get_max_history_needed() -> int:
 def _predict_recursive_at_origin(
     model,
     history_df: pd.DataFrame,
+    future_df: pd.DataFrame,
     horizon: int,
     target_col: str = "total_revenue",
 ) -> np.ndarray:
@@ -176,20 +177,19 @@ def _predict_recursive_at_origin(
     Generate recursive predictions from a forecast origin.
 
     Uses the model's predict_recursive method if available,
-    otherwise falls back to direct prediction (for baselines without recursive support).
+    otherwise predicts directly from the supplied future driver rows.
     """
+    if len(future_df) < horizon:
+        raise ValueError("Forecast horizon exceeds available future rows")
+
     if hasattr(model, "predict_recursive"):
-        return model.predict_recursive(horizon, history_df, target_col)
+        return model.predict_recursive(horizon, history_df, target_col, future_df)
     else:
         # Fallback: direct prediction (not recursive)
-        # This should not happen for our models, but provides safety
         future_features, _ = prepare_future_features(
-            history_df,
-            pd.DataFrame([{"date": history_df["date"].max() + pd.DateOffset(months=1)}]),
-            target_col,
+            history_df, future_df.iloc[:horizon].copy(), target_col
         )
-        # This is a placeholder - real implementation would need more steps
-        return model.predict(future_features.iloc[:horizon])
+        return model.predict(future_features)
 
 
 def run_walkforward_validation(
@@ -280,7 +280,7 @@ def run_walkforward_validation(
                 # Recursive multi-step: predict horizon steps from forecast origin
                 # Use only training data as history
                 y_pred = _predict_recursive_at_origin(
-                    model, train_df, horizon, target_col
+                    model, train_df, test_df, horizon, target_col
                 )
 
             # Create validation window
@@ -415,7 +415,10 @@ def evaluate_on_final_test(
                     history_df = pd.concat([df_dev, prev_test], ignore_index=True)
 
                 # Recursive prediction for 3 steps
-                window_pred = _predict_recursive_at_origin(model, history_df, 3, target_col)
+                future_window = df_test.iloc[window_start:window_end].copy()
+                window_pred = _predict_recursive_at_origin(
+                    model, history_df, future_window, 3, target_col
+                )
                 y_pred_all.extend(window_pred)
 
                 # Actuals for this window
@@ -428,7 +431,9 @@ def evaluate_on_final_test(
         elif horizon == 12:
             # 12-month horizon: single fixed-origin recursive forecast
             # No actual test observations used during forecast
-            y_pred = _predict_recursive_at_origin(model, df_dev, 12, target_col)
+            y_pred = _predict_recursive_at_origin(
+                model, df_dev, df_test.iloc[:12].copy(), 12, target_col
+            )
             y_true = df_test[target_col].values[:12]
 
             metrics = calculate_metrics(y_true, y_pred, df_dev[target_col].values)

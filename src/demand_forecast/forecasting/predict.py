@@ -5,14 +5,13 @@ Trains selected model on all 94 historical observations and produces
 monthly, quarterly, and annual forecasts.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 import numpy as np
 import pandas as pd
 
-from demand_forecast.config import config
-from demand_forecast.data.features import FeatureSet, prepare_features, prepare_future_features
+from demand_forecast.data.features import prepare_features, prepare_future_features
 
 
 @dataclass(frozen=True)
@@ -72,57 +71,42 @@ def generate_monthly_forecast(
     Returns:
         DataFrame with monthly forecasts.
     """
-    # Prepare features for future period
-    # Need to handle lagged features recursively
-    max_lag = max(config.features.lags) if config.features.lags else 12
+    if horizon < 1:
+        raise ValueError("Forecast horizon must be at least 1")
+    if horizon > len(df_future):
+        raise ValueError(
+            f"Forecast horizon ({horizon}) exceeds available future rows ({len(df_future)})"
+        )
 
-    # Combine historical tail with future for feature computation
-    tail = df_historical.tail(max_lag).copy()
-    combined = pd.concat([tail, df_future], ignore_index=True)
-
-    # We'll build predictions iteratively
     predictions = []
-    current_history = df_historical[target_col].copy()
+    current_history = df_historical.copy()
 
     for i in range(horizon):
-        # Prepare features for step i using current history
-        step_data = pd.concat(
-            [df_historical.iloc[-(max_lag):], df_future.iloc[i:i+1]],
-            ignore_index=True
+        # Keep the actual future row so known calendar and business drivers
+        # are used for this forecast step.
+        future_row = df_future.iloc[[i]].copy()
+        future_row[target_col] = np.nan
+
+        future_features, _ = prepare_future_features(
+            current_history, future_row, target_col
         )
+        X_next = future_features.reindex(columns=feature_names, fill_value=0)
 
-        # For lag features, we need to inject our previous predictions
-        # Create a temporary series with history + predictions so far
-        temp_target = current_history.copy()
-        if predictions:
-            temp_target = pd.concat([
-                temp_target,
-                pd.Series(predictions, index=range(len(temp_target), len(temp_target) + len(predictions)))
-            ])
-
-        # Replace the future portion's target with our predictions for feature computation
-        step_features = prepare_features(
-            pd.concat([df_historical, df_future.iloc[:i+1]], ignore_index=True),
-            target_col
-        )
-
-        # Get features for the next prediction step
-        X_next = step_features.X.iloc[-1:].reindex(columns=feature_names, fill_value=0)
-
-        # Predict
-        y_pred = model.predict(X_next)[0]
+        y_pred = float(model.predict(X_next)[0])
         predictions.append(y_pred)
 
-        # Update current history for next iteration
-        current_history = pd.concat([
-            current_history,
-            pd.Series([y_pred])
-        ], ignore_index=True)
+        # Feed the prediction back into history for the next month's lags
+        # and rolling statistics, while preserving that month's known drivers.
+        history_row = future_row.copy()
+        history_row[target_col] = y_pred
+        history_row["is_historical"] = 1
+        history_row["is_forecast"] = 0
+        current_history = pd.concat(
+            [current_history, history_row], ignore_index=True
+        )
 
-    # Create forecast DataFrame
-    forecast_dates = df_future["date"].iloc[:horizon].values
     forecast_df = pd.DataFrame({
-        "date": forecast_dates,
+        "date": df_future["date"].iloc[:horizon].values,
         "forecast": predictions,
     })
 

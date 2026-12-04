@@ -123,53 +123,49 @@ class RidgeForecaster:
         horizon: int,
         history_df: pd.DataFrame,
         target_col: str = "total_revenue",
+        future_df: pd.DataFrame | None = None,
     ) -> np.ndarray:
         """
-        Recursively predict multiple steps ahead.
+        Recursively predict multiple steps using supplied future driver rows.
 
         Args:
             horizon: Number of steps to predict
-            history_df: Historical data with target values, including
-                       enough history for lagged/rolling features
+            history_df: Historical data with target values
             target_col: Target column name
+            future_df: Future rows containing known calendar and business drivers.
+                       Target values are ignored and never used as features.
 
         Returns:
             Array of predictions for each step.
         """
         if not self.is_fitted:
             raise ValueError("Model must be fitted before prediction")
+        if future_df is None:
+            raise ValueError("future_df is required for recursive forecasting")
+        if horizon < 1 or horizon > len(future_df):
+            raise ValueError("Forecast horizon must fit within available future rows")
 
         predictions = []
         current_history = history_df.copy()
 
-        for _ in range(horizon):
-            # Prepare features for next single step
-            # We need a dummy future row to get features for next period
-            # Create a minimal future dataframe with just the date
-            last_date = current_history["date"].max()
-            next_date = last_date + pd.DateOffset(months=1)
-
-            # Create a future row with deterministic components (from history pattern)
-            future_row = current_history.iloc[[-1]].copy()
-            future_row["date"] = next_date
-            # Reset target and derived columns for feature computation
+        for step in range(horizon):
+            future_row = future_df.iloc[[step]].copy()
             future_row[target_col] = np.nan
             future_row["is_historical"] = 0
             future_row["is_forecast"] = 1
 
-            # Prepare features for this single future step
             future_features, _ = prepare_future_features(
                 current_history, future_row, target_col
             )
+            next_pred = float(self.predict(future_features)[0])
+            predictions.append(next_pred)
 
-            # Predict next step
-            next_pred = self.predict(future_features)
-            predictions.append(next_pred[0])
-
-            # Append prediction to history for next iteration
-            new_row = future_row.copy()
-            new_row[target_col] = next_pred[0]
-            new_row["is_historical"] = 1  # Treat as historical for next step
-            current_history = pd.concat([current_history, new_row], ignore_index=True)
+            history_row = future_row.copy()
+            history_row[target_col] = next_pred
+            history_row["is_historical"] = 1
+            history_row["is_forecast"] = 0
+            current_history = pd.concat(
+                [current_history, history_row], ignore_index=True
+            )
 
         return np.array(predictions)

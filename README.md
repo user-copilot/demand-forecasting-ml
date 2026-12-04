@@ -51,8 +51,8 @@ This project builds a demand forecasting pipeline for a **synthetic** $20M manuf
 | GB model: max_depth | 4 |
 | GB model: learning_rate | 0.05 |
 | GB model: subsample | 0.8 |
-| Test suite | 327 tests, all passing |
-| Code coverage | 78% overall (scenarios: 93–100%) |
+| Test suite | 337 tests, all passing (latest full run) |
+| Code coverage | 83% overall (scenarios: 93–100%) |
 
 ---
 
@@ -215,18 +215,18 @@ All tables use `display(df)` for rich Jupyter rendering. Verification cell asser
 
 ### Test Suite
 
-- **327 tests total**, all passing (exit code 0)
-- **Phase 5 (scenarios)**: 272 tests; coverage by module: config.py 57%, adjustments.py 86%, factors.py 95%, forecast.py 100%; 0 mypy/ruff errors in scenario modules (legacy modules have known issues)
-- **Legacy modules (Phases 1–4)**: 55 tests, known mypy/ruff issues (not blocking)
+- **337 tests collected and passing** in the latest full test run (exit code 0)
+- Counts below are the current pytest collection counts by test file.
 
 | Test File | Tests | Module Covered |
 |-----------|-------|----------------|
-| `test_data_generation.py` | 123 | `data/generate.py` |
-| `test_eda.py` | 71 | `eda/*` |
-| `test_scenarios_config.py` | 98 | `scenarios/config.py` |
-| `test_scenarios_factors.py` | 57 | `scenarios/factors.py` |
-| `test_scenarios_adjustments.py` | 72 | `scenarios/adjustments.py` |
-| `test_scenarios_forecast.py` | 45 | `scenarios/forecast.py` |
+| `test_data_generation.py` | 82 | `data/generate.py` |
+| `test_eda.py` | 38 | `eda/*` |
+| `test_forecasting_predict.py` | 10 | `data/features.py`, `forecasting/predict.py`, GB/Ridge recursive methods |
+| `test_scenarios_config.py` | 99 | `scenarios/config.py` |
+| `test_scenarios_factors.py` | 34 | `scenarios/factors.py` |
+| `test_scenarios_adjustments.py` | 44 | `scenarios/adjustments.py` |
+| `test_scenarios_forecast.py` | 30 | `scenarios/forecast.py` |
 
 ### Key Invariants Verified
 
@@ -302,9 +302,10 @@ demand_forecasting_ml/
 │           ├── factors.py            # 169 lines: macro factor calculations
 │           ├── adjustments.py        # 337 lines: demand/marketing/promo effects
 │           └── forecast.py           # 423 lines: recursive forecasting
-├── tests/                            # 327 tests total
+├── tests/                            # 337 tests total
 │   ├── test_data_generation.py
 │   ├── test_eda.py
+│   ├── test_forecasting_predict.py
 │   ├── test_scenarios_config.py
 │   ├── test_scenarios_factors.py
 │   ├── test_scenarios_adjustments.py
@@ -393,6 +394,7 @@ uv run mypy src/demand_forecast/data/generate.py
 uv run mypy src/demand_forecast/models/gb.py
 
 # Run specific test modules
+uv run pytest tests/test_forecasting_predict.py -v
 uv run pytest tests/test_scenarios_forecast.py -v
 uv run pytest tests/test_data_generation.py -v
 ```
@@ -522,8 +524,8 @@ No separate `LICENSE` file is included.
 | GB модель: max_depth | 4 |
 | GB модель: learning_rate | 0.05 |
 | GB модель: subsample | 0.8 |
-| Тестовий набір | 327 тестів, всі проходять |
-| Покриття коду | 78% загалом (scenarios: 94–100%) |
+| Тестовий набір | 337 тестів, всі проходять (останній повний запуск) |
+| Покриття коду | 83% загалом (scenarios: 93–100%) |
 
 ---
 
@@ -686,18 +688,18 @@ GradientBoostingRegressor(
 
 ### Тестовий набір
 
-- **327 тестів усього**, всі проходять (exit code 0)
-- **Phase 5 (scenarios)**: 272 тести; покриття по модулях: config.py 57%, adjustments.py 86%, factors.py 95%, forecast.py 100%; 0 mypy/ruff помилок у модулях сценаріїв (legacy модулі мають відомі проблеми)
-- **Legacy модулі (Phases 1–4)**: 55 тестів, відомі mypy/ruff проблеми (не блокуючі)
+- **337 тестів зібрано та успішно пройдено** в останньому повному запуску (exit code 0)
+- Нижче наведено актуальну кількість тестів за результатами збору pytest для кожного файлу.
 
 | Файл тестів | Тестів | Покриваний модуль |
 |-------------|--------|-------------------|
-| `test_data_generation.py` | 123 | `data/generate.py` |
-| `test_eda.py` | 71 | `eda/*` |
-| `test_scenarios_config.py` | 98 | `scenarios/config.py` |
-| `test_scenarios_factors.py` | 57 | `scenarios/factors.py` |
-| `test_scenarios_adjustments.py` | 72 | `scenarios/adjustments.py` |
-| `test_scenarios_forecast.py` | 45 | `scenarios/forecast.py` |
+| `test_data_generation.py` | 82 | `data/generate.py` |
+| `test_eda.py` | 38 | `eda/*` |
+| `test_forecasting_predict.py` | 10 | `data/features.py`, `forecasting/predict.py`, рекурсивні методи GB/Ridge |
+| `test_scenarios_config.py` | 99 | `scenarios/config.py` |
+| `test_scenarios_factors.py` | 34 | `scenarios/factors.py` |
+| `test_scenarios_adjustments.py` | 44 | `scenarios/adjustments.py` |
+| `test_scenarios_forecast.py` | 30 | `scenarios/forecast.py` |
 
 ### Ключові інваріанти, перевірені тестами
 
@@ -773,9 +775,10 @@ demand_forecasting_ml/
 │           ├── factors.py            # 169 рядків: розрахунки макро-факторів
 │           ├── adjustments.py        # 337 рядків: demand/marketing/promo ефекти
 │           └── forecast.py           # 423 рядки: рекурсивне прогнозування
-├── tests/                            # 327 тестів усього
+├── tests/                            # 337 тестів усього
 │   ├── test_data_generation.py
 │   ├── test_eda.py
+│   ├── test_forecasting_predict.py
 │   ├── test_scenarios_config.py
 │   ├── test_scenarios_factors.py
 │   ├── test_scenarios_adjustments.py
@@ -864,6 +867,7 @@ uv run mypy src/demand_forecast/data/generate.py
 uv run mypy src/demand_forecast/models/gb.py
 
 # Запуск конкретних тестових модулів
+uv run pytest tests/test_forecasting_predict.py -v
 uv run pytest tests/test_scenarios_forecast.py -v
 uv run pytest tests/test_data_generation.py -v
 ```

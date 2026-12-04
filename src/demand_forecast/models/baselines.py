@@ -38,6 +38,7 @@ class NaiveForecaster:
         horizon: int,
         history_df: pd.DataFrame,
         target_col: str = "total_revenue",
+        future_df: pd.DataFrame | None = None,
     ) -> np.ndarray:
         """
         Recursive prediction for multi-step (same as direct for naive).
@@ -83,6 +84,7 @@ class SeasonalNaiveForecaster:
         horizon: int,
         history_df: pd.DataFrame,
         target_col: str = "total_revenue",
+        future_df: pd.DataFrame | None = None,
     ) -> np.ndarray:
         """
         Recursive prediction - same as direct for seasonal naive.
