@@ -464,32 +464,52 @@ class TestIntegration:
         modeling_readiness_assessment(clean_data, config.data)
         eda_summary_report(clean_data, dirty_data, config.data)
 
-    def test_notebook_runs(self, tmp_path):
-        """Verify notebook can be executed (smoke test via nbconvert)."""
+    def test_notebook_runs(self, tmp_path, clean_data, dirty_data):
+        """Verify notebook execution with temporary datasets when local data is absent."""
         import subprocess
 
         project_root = Path(__file__).resolve().parents[1]
         notebook_path = project_root / "notebooks" / "01_eda.ipynb"
         output_path = tmp_path / "test_notebook.ipynb"
+        data_dir = project_root / "data" / "raw"
+        clean_path = data_dir / "demand_clean.parquet"
+        dirty_path = data_dir / "demand_with_issues.parquet"
+        created_paths = []
 
-        result = subprocess.run(
-            [
-                "uv",
-                "run",
-                "jupyter",
-                "nbconvert",
-                "--to",
-                "notebook",
-                "--execute",
-                "--output",
-                str(output_path),
-                str(notebook_path),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            cwd=project_root,
-        )
+        try:
+            data_dir.mkdir(parents=True, exist_ok=True)
+            for source, target in (
+                (clean_data, clean_path),
+                (dirty_data, dirty_path),
+            ):
+                if not target.exists():
+                    staged_path = tmp_path / target.name
+                    source.to_parquet(staged_path, index=False)
+                    staged_path.replace(target)
+                    created_paths.append(target)
+
+            result = subprocess.run(
+                [
+                    "uv",
+                    "run",
+                    "jupyter",
+                    "nbconvert",
+                    "--to",
+                    "notebook",
+                    "--execute",
+                    "--output",
+                    str(output_path),
+                    str(notebook_path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=300,
+                cwd=project_root,
+            )
+        finally:
+            for path in created_paths:
+                path.unlink(missing_ok=True)
+
         # Notebook execution may have missing display in headless, but should not error on imports/logic
         assert result.returncode == 0, f"Notebook execution failed: {result.stderr}"
 
